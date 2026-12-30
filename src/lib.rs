@@ -8,6 +8,7 @@ pub mod eval;
 pub mod eval_wasm;
 pub mod json;
 pub mod parser;
+pub mod typecheck;
 
 use crate::{eval_wasm::eval_wasm, parser::cumin::cumin};
 use wasm_bindgen::prelude::*;

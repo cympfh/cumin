@@ -46,16 +46,51 @@ enum Region {
 }
 
 [
-    UserRecord(1, "cympfh", Region::East),
-    UserRecord { id = 2, name = "Alan", region = Region::West, },
-    UserRecord { id = 3, name = "Bob" },
+    UserRecord(1, Some("cympfh"), Region::East),
+    UserRecord { id = 2, name = Some("Alan"), region = Region::West, },
+    UserRecord { id = 3, name = Some("Bob") },
     UserRecord { id = 4, region = Region::East },
 ]
 ```
 
-### Where is `if` statement? `for` loop?
+### `if` expression
 
-No.
+```rust
+let workers = if $STAGE == "production" { 16 } else { 1 };
+
+fn size(x: Nat) =
+    if x < 10 { "small" }
+    else if x < 100 { "medium" }
+    else { "large" };
+
+{{
+    workers = workers,
+    size = size(workers),
+}}
+```
+
+- `if` is an expression, so `else` is required.
+- Only the selected branch is evaluated.
+- Both branches are type-checked, and must have the same type.
+  A mistake in the settings for production is found also in development.
+
+```rust
+if $STAGE == "production" { 16 } else { "one" }
+// Error: TypeError: Branches have different types: Nat and String (in an `if` expression)
+```
+
+`fn` is checked where it is defined, even if it is never called.
+Values of type `Any` and fields of `{{ ... }}` are not checked, because their types are unknown.
+When you need values of different types, use a union type.
+
+```rust
+type Limit = Nat | String;
+if $STAGE == "production" { Limit("unlimited") } else { Limit(10) }
+```
+
+### Where is `for` loop?
+
+No. Functions cannot be recursive, either.
 
 Cumin is **not** Turing-Complete Programming Language.
 Just (mini-Programmable) Configuration Language.

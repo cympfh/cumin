@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.11.0] - 2026-12-30
+
+### Added
+- `if` expression: `if c { x } else if d { y } else { z }` (#86)
+  - Only the selected branch is evaluated, but both are type-checked
+  - Functions are checked where they are defined
+- Rust API: `Expr::If` and the `typecheck` module
+
+### Fixed
+- Concatenation of arrays of a struct and of anonymous structs had a wrong type,
+  and could not be passed to `Array<Any>`
+
 ## [0.10.0] - 2026-12-30
 
 Changes since 0.9.13. Version 0.9.14 was never released.

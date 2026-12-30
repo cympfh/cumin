@@ -1,0 +1,14 @@
+// `if` is an expression, and `else` is required.
+let workers = if $STAGE == "production" { 16 } else { 1 };
+
+fn size(x: Nat) =
+    if x < 10 { "small" }
+    else if x < 100 { "medium" }
+    else { "large" };
+
+{{
+    workers = workers,
+    sizes = [size(5), size(50), size(500)],
+    // Only the selected branch is evaluated.
+    ratio = if workers == 0 { 0 } else { 100 / workers },
+}}

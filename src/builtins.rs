@@ -18,12 +18,11 @@ pub fn concat(args: &[Value]) -> Result<Value> {
             _ => bail!("Cannot concat {:?}, because this is not array", arr),
         }
     }
-    // Elements of `Array<Any>`, such as anonymous structs, may have no cast to `t`.
-    let r = r
-        .into_iter()
-        .map(|x| x.cast(&t).unwrap_or_else(|_| x.clone()))
-        .collect();
-    Ok(Value::Array(t, r))
+    match r.iter().map(|x| x.cast(&t)).collect::<Result<_>>() {
+        Ok(casted) => Ok(Value::Array(t, casted)),
+        // `Array<Any>` may have elements which are not `t`, such as anonymous structs
+        Err(_) => Ok(Value::Array(Typing::Any, r.into_iter().cloned().collect())),
+    }
 }
 
 pub fn reverse(x: &Value) -> Result<Value> {

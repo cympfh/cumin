@@ -6,7 +6,7 @@ use crate::parser::value::*;
 use nom::{
     branch::alt,
     bytes::complete::tag,
-    combinator::{self, map, opt},
+    combinator::{self, map, opt, success, verify},
     multi::{fold_many0, many0, separated_list1},
     sequence::{delimited, pair, preceded, terminated, tuple},
     IResult,
@@ -37,6 +37,7 @@ pub enum Expr {
     Blocked(Box<Cumin>),
     AsCast(Box<Expr>, Typing),
     Prop(Box<Expr>, String),
+    If(Box<Expr>, Box<Expr>, Box<Expr>),
 }
 
 // <EXPR> ::= <AB> {==, !=, <, >, <=, >=} <AB> | <AB>
@@ -47,10 +48,15 @@ pub enum Expr {
 //            | f(x) | S{x=x} | { ... } | Z::X | {{ ... }}
 //            | [ <EXPR> ,... ]
 //            | <IDENTIFIER>.x
+//            | <IF>
+// <IF> ::= if <COND> { ... } else { ... } | if <COND> { ... } else <IF>
+// <COND> ::= <EXPR> without S{x=x} outside of brackets
 // <POW> ::= <POW> ** <AS> | <AS>
 //
 // Every parser here consumes the spaces and comments after itself.
 // Alternatives must not parse the same <EXPR> twice; that takes exponential time for nested ones.
+
+// `BRACE` is whether `S{x=x}` is allowed. If it is, `if x { ... }` begins with `x { ... }`.
 
 type BinaryOp = fn(Box<Expr>, Box<Expr>) -> Expr;
 
@@ -78,6 +84,10 @@ pub fn expr(input: &str) -> IResult<&str, Expr> {
 }
 
 pub fn logic_expr(input: &str) -> IResult<&str, Expr> {
+    compare_expr::<true>(input)
+}
+
+fn compare_expr<const BRACE: bool>(input: &str) -> IResult<&str, Expr> {
     let not = |e| Expr::Not(Box::new(e));
     let operator = alt((
         symbol("=="),
@@ -87,8 +97,8 @@ pub fn logic_expr(input: &str) -> IResult<&str, Expr> {
         symbol("<"),
         symbol(">"),
     ));
-    let (input, x) = ab_expr(input)?;
-    let (input, compared) = opt(pair(operator, ab_expr))(input)?;
+    let (input, x) = ab_expr::<BRACE>(input)?;
+    let (input, compared) = opt(pair(operator, ab_expr::<BRACE>))(input)?;
     let e = match compared {
         None => x,
         Some((op, y)) => {
@@ -106,7 +116,7 @@ pub fn logic_expr(input: &str) -> IResult<&str, Expr> {
     Ok((input, e))
 }
 
-fn ab_expr(input: &str) -> IResult<&str, Expr> {
+fn ab_expr<const BRACE: bool>(input: &str) -> IResult<&str, Expr> {
     let operator = alt((
         op(keyword("and"), Expr::And),
         op(keyword("or"), Expr::Or),
@@ -115,35 +125,37 @@ fn ab_expr(input: &str) -> IResult<&str, Expr> {
         op(tag("+"), Expr::Add),
         op(tag("-"), Expr::Sub),
     ));
-    infix(term, operator, input)
+    infix(term::<BRACE>, operator, input)
 }
 
-fn term(input: &str) -> IResult<&str, Expr> {
+fn term<const BRACE: bool>(input: &str) -> IResult<&str, Expr> {
     let operator = alt((
         op(tag("**"), Expr::Pow),
         op(tag("*"), Expr::Mul),
         op(tag("/"), Expr::Div),
         op(tag("%"), Expr::Mod),
     ));
-    infix(as_expr, operator, input)
+    infix(as_expr::<BRACE>, operator, input)
 }
 
-fn pow_expr(input: &str) -> IResult<&str, Expr> {
-    infix(as_expr, op(tag("**"), Expr::Pow), input)
+fn pow_expr<const BRACE: bool>(input: &str) -> IResult<&str, Expr> {
+    infix(as_expr::<BRACE>, op(tag("**"), Expr::Pow), input)
 }
 
-fn as_expr(input: &str) -> IResult<&str, Expr> {
+fn as_expr<const BRACE: bool>(input: &str) -> IResult<&str, Expr> {
     // <expr> as <typing>
     let as_type = preceded(lexeme(keyword("as")), lexeme(typing));
-    map(pair(factor, opt(as_type)), |(e, typ)| match typ {
+    map(pair(factor::<BRACE>, opt(as_type)), |(e, typ)| match typ {
         Some(typ) => Expr::AsCast(Box::new(e), typ),
         None => e,
     })(input)
 }
 
-fn factor(input: &str) -> IResult<&str, Expr> {
-    let minused = map(preceded(tag("-"), pow_expr), |e| Expr::Minus(Box::new(e)));
-    let notted = map(preceded(lexeme(keyword("not")), term), |e| {
+fn factor<const BRACE: bool>(input: &str) -> IResult<&str, Expr> {
+    let minused = map(preceded(tag("-"), pow_expr::<BRACE>), |e| {
+        Expr::Minus(Box::new(e))
+    });
+    let notted = map(preceded(lexeme(keyword("not")), term::<BRACE>), |e| {
         Expr::Not(Box::new(e))
     });
 
@@ -164,23 +176,6 @@ fn factor(input: &str) -> IResult<&str, Expr> {
         },
     );
 
-    // {{ <identifier> [: <typing>] = <expr> , ... }}
-    let item = map(
-        tuple((
-            lexeme(identifier),
-            opt(preceded(symbol(":"), lexeme(typing))),
-            symbol("="),
-            expr,
-        )),
-        |(name, typ, _, e)| (name, typ.unwrap_or(Typing::Any), e),
-    );
-    let dict_expr = map(comma_list("{{", item, "}}"), Expr::AnonymousStruct);
-
-    // { <cumin> }
-    let blocked_expr = map(delimited(tag("{"), cumin, tag("}")), |cumin| {
-        Expr::Blocked(Box::new(cumin))
-    });
-
     // [ <expr> , ... ]
     let arrayed_expr = map(comma_list("[", expr, "]"), Expr::Arrayed);
 
@@ -197,21 +192,60 @@ fn factor(input: &str) -> IResult<&str, Expr> {
     terminated(
         alt((
             map(value, Expr::Val),
+            if_expr,
             notted,
             minused,
             parened,
             dict_expr,
             blocked_expr,
             arrayed_expr,
-            apply_expr,
+            apply_expr::<BRACE>,
             property_expr,
         )),
         commentable_spaces,
     )(input)
 }
 
+// {{ <identifier> [: <typing>] = <expr> , ... }}
+fn dict_expr(input: &str) -> IResult<&str, Expr> {
+    let item = map(
+        tuple((
+            lexeme(identifier),
+            opt(preceded(symbol(":"), lexeme(typing))),
+            symbol("="),
+            expr,
+        )),
+        |(name, typ, _, e)| (name, typ.unwrap_or(Typing::Any), e),
+    );
+    map(comma_list("{{", item, "}}"), Expr::AnonymousStruct)(input)
+}
+
+// { <cumin> }
+fn blocked_expr(input: &str) -> IResult<&str, Expr> {
+    map(delimited(tag("{"), cumin, tag("}")), |cumin| {
+        Expr::Blocked(Box::new(cumin))
+    })(input)
+}
+
+// if <cond> { <cumin> } else { <cumin> }
+// if <cond> { <cumin> } else if ...
+fn if_expr(input: &str) -> IResult<&str, Expr> {
+    // `{{ ... }}` can be a branch without another pair of braces
+    let branch = || alt((dict_expr, blocked_expr));
+    map(
+        tuple((
+            lexeme(keyword("if")),
+            compare_expr::<false>,
+            lexeme(branch()),
+            lexeme(keyword("else")),
+            alt((branch(), if_expr)),
+        )),
+        |(_, cond, then, _, els)| Expr::If(Box::new(cond), Box::new(then), Box::new(els)),
+    )(input)
+}
+
 // <identifier>.<identifier> ( <expr>, ..., <identifier> = <expr>, ... )
-fn apply_expr(input: &str) -> IResult<&str, Expr> {
+fn apply_expr<const BRACE: bool>(input: &str) -> IResult<&str, Expr> {
     fn arg(input: &str) -> IResult<&str, (Option<String>, Expr)> {
         let name = terminated(lexeme(identifier), symbol("="));
         alt((
@@ -222,7 +256,10 @@ fn apply_expr(input: &str) -> IResult<&str, Expr> {
     map(
         pair(
             lexeme(separated_list1(tag("."), identifier)),
-            alt((comma_list("(", arg, ")"), comma_list("{", arg, "}"))),
+            alt((
+                comma_list("(", arg, ")"),
+                preceded(verify(success(BRACE), |ok| *ok), comma_list("{", arg, "}")),
+            )),
         ),
         |(mut names, mixed_args)| {
             let mut args = vec![];
@@ -764,6 +801,25 @@ mod test_expr {
     fn test_var() {
         assert_expr!("hoge", Expr::Var("hoge".to_string()));
         assert_expr!("_hoge0", Expr::Var("_hoge0".to_string()));
+    }
+
+    #[test]
+    fn test_if() {
+        let var = |name: &str| Box::new(Var(name.to_string()));
+        let block = |name: &str| Box::new(Blocked(Box::new(Cumin(vec![], *var(name)))));
+        assert_expr!(
+            "if a { b } else { c }",
+            If(var("a"), block("b"), block("c"))
+        );
+        assert_expr!(
+            "if a {b} else if b {c} else {d} // comment",
+            If(
+                var("a"),
+                block("b"),
+                Box::new(If(var("b"), block("c"), block("d")))
+            )
+        );
+        assert_expr!("iffy", *var("iffy"));
     }
 
     #[test]

@@ -407,6 +407,9 @@ fn repeated_as_in_a_term() {
 #[test]
 fn concat_struct_and_anonymous_struct() {
     ok!("struct P { x: Int } [P(1)] ++ [{{ a = 2 }}]" => "[{\"x\":1},{\"a\":2}]");
+    // Regression: the result was `Array<P>`, though it has an element which is not `P`.
+    ok!("struct P { x: Int } let x: Array<Any> = [P(1)] ++ [{{ a = 2 }}]; x"
+        => "[{\"x\":1},{\"a\":2}]");
 }
 
 /// Only a field without a type annotation (or with `_`) infers its type from the default value.
@@ -454,4 +457,127 @@ fn invalid_field_defaults_are_errors() {
     // The cause is reported, not the struct depending on it.
     let cause = compile("struct A { b: Any = B() } struct B { x: Int = nope } 1").unwrap_err();
     assert!(cause.contains("nope"), "{}", cause);
+}
+
+#[test]
+fn if_selects_a_branch() {
+    ok!(
+        "if 1 < 2 { \"a\" } else { \"b\" }" => "\"a\"",
+        "if 1 > 2 { \"a\" } else { \"b\" }" => "\"b\"",
+        "let x = 2; if x == 1 { 10 } else if x == 2 { 20 } else { 30 }" => "20",
+        "1 + if true { 2 } else { 3 } * 2" => "5",
+        "[if true { 1 } else { 2 }, 3]" => "[1,3]",
+        "if true { let x = 1; x + 1 } else { 0 }" => "2",
+        "if (true) { 1 } else { 2 }" => "1",
+        "if(true){1}else{2}" => "1",
+        "if not false and true { 1 } else { 2 }" => "1",
+        "if true {\n  // comment\n  {{ a = 1 }}\n} // comment\nelse { {{ a = 2 }} }" => "{\"a\":1}",
+        "if false {{ a = 1 }} else if true {{ a = 2 }} else {{ a = 3 }}" => "{\"a\":2}",
+        "if true { {let x = 1; x} } else { 2 }" => "1",
+        "if true {{let x = 1; x}} else { 2 }" => "1",
+        "fn f(x: Int) = if x == 0 { [] } else { [x] }; [f(0), f(1)]" => "[[],[1]]",
+        "struct S { x: Int = if true { 1 } else { 2 } } S()" => "{\"x\":1}",
+        "struct T { a: Any = if true { S() } else { S(2) } } struct S { x: Int = 1 } T()"
+            => "{\"a\":{\"x\":1}}",
+        "let iffy = 1; let elsewhere = 2; iffy + elsewhere" => "3",
+    );
+    err!("if true { 1 }", "if 1 { 1 } else { 2 }", "if true 1 else 2");
+}
+
+/// `x { ... }` in the condition is not a struct.
+#[test]
+fn if_condition_and_struct() {
+    ok!(
+        "let x = true; if x { 1 } else { 2 }" => "1",
+        "let x = 1; if x == x { 1 } else { 2 }" => "1",
+        "let d = {{ x = true }}; if d.x { 1 } else { 2 }" => "1",
+        "struct S { x: Int } if S(1) == (S { x = 1 }) { 1 } else { 2 }" => "1",
+        "struct S { x: Int } if [S { x = 1 }] == [S(1)] { S { x = 1 } } else { S { x = 2 } }"
+            => "{\"x\":1}",
+    );
+}
+
+#[test]
+fn if_does_not_evaluate_the_other_branch() {
+    ok!(
+        "if true { 1 } else { 1 / 0 }" => "1",
+        "if true { \"a\" } else { $CUMIN_TEST_UNDEFINED }" => "\"a\"",
+        "if true { 1 } else { use \"./no_such_file.cumin\"; f(x) }" => "1",
+    );
+}
+
+/// The type of the result does not depend on the condition.
+#[test]
+fn if_casts_to_the_common_type() {
+    ok!(
+        "(if true { 1 } else { 1.5 }) / 2" => "0.5",
+        "let x: Nat = if true { 3 - 1 } else { 0 }; x" => "2",
+        "let x: Option<Int> = if false { Some(1) } else { None }; x" => "null",
+        "(if true { [1] } else { [1.5] }) == [1.0]" => "true",
+    );
+    err!(
+        "let x: Nat = if true { 1 } else { -1 }; x",
+        "let x: Nat = if false { 1 } else { -1 }; x",
+    );
+}
+
+#[test]
+fn if_checks_both_branches() {
+    err!(
+        "if true { 1 } else { \"a\" }",
+        "if true { 1 } else { [1] }",
+        "if true { Some(1) } else { 1 }",
+        "if true { [1] } else { [\"a\"] }",
+        "if true { (1, 2) } else { (1, 2, 3) }",
+        "if true { 1 } else if true { 2 } else { \"a\" }",
+        "if true { {{ x = 1 }} } else { 1 }",
+        "if true { 1 } else { undefined }",
+        "if true { 1 } else { undefined(1) }",
+        "if true { 1 } else { 1 + \"a\" }",
+        "if true { 1 } else { let x: Int = \"a\"; 1 }",
+        "if true { 1 } else { true as Int }",
+        "if true { true } else { 1 < \"a\" }",
+        "if true { true } else { 1 == \"a\" }",
+        "if true { [1] } else { [1] ++ [\"a\"] }",
+        "if true { 1 } else { if 1 { 1 } else { 2 } }",
+        "let x = 1; let s = \"a\"; if true { x } else { s }",
+        "struct S { x: Int } struct T { x: Int } if true { S(1) } else { T(1) }",
+        "struct S { x: Int } if true { S(1) } else { S(\"a\") }",
+        "struct S { x: Int } if true { S(1) } else { S() }",
+        "struct S { x: Int } if true { S(1) } else { S(y = 1) }",
+        "struct S { x: Int } let s = S(1); if true { 1 } else { s.y }",
+        "struct S { x: String } let s = S(\"a\"); if true { 1 } else { s.x }",
+        "enum E { A } if true { E::A } else { E::B }",
+        "type T = Int; if true { T(1) } else { T(\"a\") }",
+        "fn f(x: Int) = x; if true { 1 } else { f(\"a\") }",
+        "fn f(x: Int) = [x]; if true { 1 } else { f(1) }",
+    );
+}
+
+/// Examples in https://github.com/cympfh/cumin/issues/86
+#[test]
+fn if_in_functions_is_checked_without_calls() {
+    let f = "fn f(x: Int) = [x];";
+    let compile = |code: &str| compile(&format!("{}{}", f, code));
+    let g = "fn g(x: Int) = { if x == 0 { [] } else { f(x) } };";
+    assert_eq!(
+        compile(&format!("{} [g(0), g(1)]", g)),
+        Ok("[[],[1]]".to_string())
+    );
+    assert!(compile("fn h(x: Int) = { if x == 0 { 0 } else { f(x) } }; 1").is_err());
+    assert!(compile("fn i(x: Int) = { if true { 0 } else { [x] } }; 1").is_err());
+    assert!(compile("fn j(x: Int = if true { 0 } else { \"a\" }) = x; 1").is_err());
+    // Mistakes outside of `if` are still found only by calls.
+    assert_eq!(compile("fn k(x: Int) = undefined; 1"), Ok("1".to_string()));
+}
+
+/// Types which depend on values are not errors.
+#[test]
+fn if_accepts_unknown_types() {
+    ok!(
+        "fn f(x: Any) = if x == x { x } else { 0 }; [f(1)]" => "[1]",
+        "fn f(x: Any) = if x == x { x } else { 0 }; f(\"a\")" => "\"a\"",
+        "let d = {{ a = 1 }}; if true { d.a } else { \"b\" }" => "1",
+        "type T = Int | String; if true { T(1) } else { T(\"a\") }" => "1",
+    );
 }
