@@ -1,0 +1,20 @@
+[book]
+authors = ["cympfh"]
+language = "ja"
+src = "src"
+title = "cumin 言語仕様"
+
+[build]
+build-dir = "../docs/ja"
+create-missing = false
+
+[output.html]
+mathjax-support = true
+git-repository-url = "https://github.com/cympfh/cumin"
+
+[output.html.playground]
+runnable = false
+
+# It cannot split Japanese sentences into words
+[output.html.search]
+enable = false

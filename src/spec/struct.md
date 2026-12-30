@@ -1,10 +1,10 @@
 # Struct
 
-## Struct Declaration
+## Declaration
 
 You can introduce new types with `struct`.
 
-```rust,no_run,noplayground
+```rust
 struct X {
     x: Int,
     n: Nat,
@@ -12,62 +12,116 @@ struct X {
 }
 ```
 
-Each fields can have default Values.
+Cumin always allows a trailing comma.
 
-```rust,no_run,noplayground
+```
+<struct> ::= `struct` <id> `{` <fields> `}`
+<fields> ::= <empty> | <field> | <field> `,` <fields>
+<field> ::= <id>
+          | <id> `:` <type>
+          | <id> `=` <expression>
+          | <id> `:` <type> `=` <expression>
+```
+
+## Values
+
+After you declare a struct, you can apply it to values.
+The values can be any expressions.
+
+```rust
+struct X { x: Int, n: Nat, s: String }
+
+let n = 3;
+X(12 * 3, n, "yel" + "low")
+```
+
+```json
+{"x": 36, "n": 3, "s": "yellow"}
+```
+
+You can also name the fields. Then they can be in any order.
+
+```rust
+struct X { x: Int, n: Nat, s: String }
+
+X { s = "yellow", n = 123, x = 0 }
+```
+
+`X( )` and `X{ }` have the same meaning, and both styles can be mixed.
+Named ones must come after the others.
+
+```rust
+struct X { x: Int, n: Nat, s: String }
+
+X(0, s = "yellow", n = 123)
+```
+
+It is an error to give an unknown field, to give a field twice, or to lack a field.
+
+```rust
+struct X { x: Int, n: Nat, s: String }
+
+X(0, 123, name = "yellow")  // Error: Not supplied Argument `s` for `X`
+```
+
+## Default Values
+
+Fields can have default values, and then you can omit them.
+
+```rust
 struct X {
     x: Int,
     n: Nat = 0,
     s: String,
 }
+
+X { s = "yellow", x = 0 }
 ```
 
-_NOTE_:
-Cumin always allows comma-trailing.
-The last `,` is optional completely, but I recommend putting ','.
-
-This Statement syntax can be denoted as `<struct>` in the following BNF.
-
-```
-<struct> ::= struct <id> { <fields> }
-<fields> ::= <field> | <field> `,` | <field> `,` <fields>
-<fields> ::= <id> `:` <type> | <id> `:` <type> `=` <expression>
-
-where
-    <id> ::= (identifier)
-    <type> ::= (type name)
-    <expression> ::= (Expression)
+```json
+{"x": 0, "n": 0, "s": "yellow"}
 ```
 
-## Struct Values
+Default values can use other structs and enums, even if they are declared later.
+They cannot use variables and functions.
 
-After you declared structs, you can apply them.
+```rust
+struct Server { address: Address = Address("localhost") }
+struct Address { host: String, port: Nat = 80 }
 
-For example, the previous struct `X` has three fields `x`, `n` and `s`.
-You can create `X` Values by appling three Values.
-
-```rust,no_run,noplayground
-X(0, 123, "yellow")
+Server()
 ```
 
-Applied Values can be any Expression.
-
-```rust,no_run,noplayground
-let n = -3;
-X(12 * 3, n, "yel" + "low")
+```json
+{"address": {"host": "localhost", "port": 80}}
 ```
 
-This style is similar to the function apply in many Programming Languages.
-Cumin has another style.
+## Types of Fields
 
-```rust,no_run,noplayground
-X { s = "yellow", n = 123, x = 0 }
+The type of a field can be omitted.
+If the field has a default value, the type is inferred from it.
+
+```rust
+struct X { n = 0 }
+
+X("zero")  // Error: No ways to cast Str("zero") => Nat
 ```
 
-Because any fields are named, the appling Values can be in any order.
-And you can omit the fields having default Values.
+If it does not, the field accepts any value.
+`x: Any` also accepts any value, regardless of the default value.
 
-```rust,no_run,noplayground
-X { s = "yellow", x = 0 }  // n is omitted, and the default Value `0` be applied.
+## Properties
+
+`.` takes the value of a field.
+
+```rust
+struct Point { x: Int, y: Int }
+struct Line { from: Point, to: Point }
+
+let line = Line(Point(0, 0), Point(3, 4));
+line.to.x + Point(1, 2).y
 ```
 
+```json
+5
+```

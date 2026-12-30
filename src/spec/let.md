@@ -2,25 +2,22 @@
 
 ## let Statement
 
-The `let` Statement gives names to data.
+The `let` statement gives a name to a value.
 
-```rust,no_run,noplayground
+```rust
 let x: Int = 1 + 2;
 ```
 
-Type annotation is freely optional.
+The type annotation is optional.
 
-```rust,no_run,noplayground
+```rust
 let x = 1 + 2;
 ```
 
-This Statement computes the expression `1 + 2` (the result is `3` of course),
-and we call it `x`.
-Frankly, this is a variable,
-and you can use `x` as a Value.
+This statement computes the expression `1 + 2`, and we call the result `x`.
+You can use `x` as a value after that.
 
 The last `;` is required.
-This Statement can be denoted by following BNF;
 
 ```
 <let> ::= `let` <name> `=` <expression> `;`
@@ -29,18 +26,21 @@ This Statement can be denoted by following BNF;
 <name> ::= <identifier>
 ```
 
-## shadowing
+## Shadowing
 
-When some variables are defined already,
-you can declare the same names with `let`.
-New data shadows old data.
+You can declare the same name again.
+The new value shadows the old one, and the type can be different.
 
-```rust,no_run,noplayground
+```rust
 let x = 1;
 // Here, x is Nat 1.
 
 let x = "hoge";
 // Here, x is String "hoge".
+
+x
 ```
 
-Once variables are shadowed, they cannot be used.
+```json
+"hoge"
+```

@@ -1,72 +1,63 @@
 # Primitive Values
 
-__Values__ are Expressions.
-In particular, primitive Values can be used in any context.
-
 ## Numbers
 
-Natural numbers and integers are represented as decimal literal.
+There are 3 types for numbers.
 
-For examples,
+| Type | | Range |
+|------|-|-------|
+| `Nat` | Natural numbers; zero or positive integers | 128 bits, unsigned |
+| `Int` | Integers | 128 bits, signed |
+| `Float` | Floating point numbers | 64 bits |
 
-```rust,no_run,noplayground
-123
+A literal without a sign is `Nat`, and one with `-` is `Int`.
+
+```rust
+123  // Nat
 ```
 
-```rust,no_run,noplayground
--100000
+```rust
+-100_000  // Int. `_` can separate digits
 ```
 
-Zero or positive numbers are Natural numbers by default,
-and negative ones are Integers.
+A literal with a period (`.`) is `Float`.
 
-Floating numbers are denoted with period (`.`), like
-
-```rust,no_run,noplayground
-1.234
-```
-
-```rust,no_run,noplayground
+```rust
 -0.1
 ```
 
-_NOTE_:
-You can omit leading zeros.
-For example, `.1` is `0.1`, `1.` is `1.0`.
-
-### Number Types
-
-There are 3 types for numbers: `Nat`, `Int` and `Float`.
-
-`Nat` is Natural Numbers. It is zero or positive integers.
-`Int` is Integer Numbers.
-`Float` is Floating Numbers (pseudo-Real Numbers).
+You can omit the leading zero; `.1` is `0.1`.
+The digits after the period are required; `1.` is an error.
 
 ## Strings
 
-Strings are denoted by quoting double-quotation (`"`).
+Strings are quoted by double-quotation (`"`). The type is `String`.
 
-```rust,no_run,noplayground
+```rust
 "Hello, World"
 ```
 
-### Type
+These escape sequences are available: `\\`, `\"`, `\'`, `\n`, `\r` and `\t`.
 
-`String` is the type for Strings.
-
-### Escape
-
-Escape with `\`.
-
-```rust,no_run,noplayground
+```rust
 "\n\r\t\""
 ```
 
 ## Booleans
 
-There are `true` and `false` as Boolean Values.
-No other values doesn't exist.
+There are `true` and `false`. The type is `Bool`.
 
-### Type
+## Null
 
-`Bool` is the type for Booleans.
+There is `Null`. The type is also `Null`.
+
+```rust
+let x: Null = Null;
+x
+```
+
+```json
+null
+```
+
+If you want nullable values, use [`Option`](option.md).

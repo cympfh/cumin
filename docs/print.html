@@ -1,5 +1,5 @@
 <!DOCTYPE HTML>
-<html lang="en" class="light" dir="ltr">
+<html lang="en" class="light sidebar-visible" dir="ltr">
     <head>
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
@@ -8,45 +8,59 @@
 
 
         <!-- Custom HTML head -->
-        
+
         <meta name="description" content="">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="theme-color" content="#ffffff">
 
-        <link rel="icon" href="favicon.svg">
-        <link rel="shortcut icon" href="favicon.png">
-        <link rel="stylesheet" href="css/variables.css">
-        <link rel="stylesheet" href="css/general.css">
-        <link rel="stylesheet" href="css/chrome.css">
-        <link rel="stylesheet" href="css/print.css" media="print">
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-2459343d.css">
+        <link rel="stylesheet" href="css/chrome-ae938929.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
 
         <!-- Fonts -->
-        <link rel="stylesheet" href="FontAwesome/css/font-awesome.css">
-        <link rel="stylesheet" href="fonts/fonts.css">
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
 
         <!-- Highlight.js Stylesheets -->
-        <link rel="stylesheet" href="highlight.css">
-        <link rel="stylesheet" href="tomorrow-night.css">
-        <link rel="stylesheet" href="ayu-highlight.css">
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
 
         <!-- MathJax -->
         <script async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.1/MathJax.js?config=TeX-AMS-MML_HTMLorMML"></script>
-    </head>
-    <body class="sidebar-visible no-js">
-    <div id="body-container">
-        <!-- Provide site root to javascript -->
-        <script>
-            var path_to_root = "";
-            var default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "navy" : "light";
-        </script>
 
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-9f167136.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-127078de.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
         <!-- Work around some values being stored in localStorage wrapped in quotes -->
         <script>
             try {
-                var theme = localStorage.getItem('mdbook-theme');
-                var sidebar = localStorage.getItem('mdbook-sidebar');
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
 
                 if (theme.startsWith('"') && theme.endsWith('"')) {
                     localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
@@ -60,87 +74,69 @@
 
         <!-- Set the theme before any content is loaded, prevents flash -->
         <script>
-            var theme;
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
             try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
             if (theme === null || theme === undefined) { theme = default_theme; }
-            var html = document.querySelector('html');
+            const html = document.documentElement;
             html.classList.remove('light')
             html.classList.add(theme);
-            var body = document.querySelector('body');
-            body.classList.remove('no-js')
-            body.classList.add('js');
+            html.classList.add("js");
         </script>
 
-        <input type="checkbox" id="sidebar-toggle-anchor" class="hidden">
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
 
         <!-- Hide / unhide sidebar before it is displayed -->
         <script>
-            var body = document.querySelector('body');
-            var sidebar = null;
-            var sidebar_toggle = document.getElementById("sidebar-toggle-anchor");
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
             if (document.body.clientWidth >= 1080) {
                 try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
                 sidebar = sidebar || 'visible';
             } else {
                 sidebar = 'hidden';
+                sidebar_toggle.checked = false;
             }
-            sidebar_toggle.checked = sidebar === 'visible';
-            body.classList.remove('sidebar-visible');
-            body.classList.add("sidebar-" + sidebar);
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
         </script>
 
-        <nav id="sidebar" class="sidebar" aria-label="Table of contents">
-            <div class="sidebar-scrollbox">
-                <ol class="chapter"><li class="chapter-item expanded "><a href="intro.html"><strong aria-hidden="true">1.</strong> Introduction</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="try-online.html"><strong aria-hidden="true">1.1.</strong> Try Online</a></li></ol></li><li class="chapter-item expanded "><a href="spec.html"><strong aria-hidden="true">2.</strong> Language Spec</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="spec/overview.html"><strong aria-hidden="true">2.1.</strong> Overview</a></li><li class="chapter-item expanded "><a href="spec/values.html"><strong aria-hidden="true">2.2.</strong> Primitive Values</a></li><li class="chapter-item expanded "><a href="spec/struct.html"><strong aria-hidden="true">2.3.</strong> Struct</a></li><li class="chapter-item expanded "><a href="spec/enum.html"><strong aria-hidden="true">2.4.</strong> Enum</a></li><li class="chapter-item expanded "><a href="spec/let.html"><strong aria-hidden="true">2.5.</strong> let</a></li><li class="chapter-item expanded "><a href="spec/fn.html"><strong aria-hidden="true">2.6.</strong> Function</a></li><li class="chapter-item expanded "><a href="spec/dict.html"><strong aria-hidden="true">2.7.</strong> Dictionary</a></li><li class="chapter-item expanded "><a href="spec/array.html"><strong aria-hidden="true">2.8.</strong> Array</a></li><li class="chapter-item expanded "><a href="spec/option.html"><strong aria-hidden="true">2.9.</strong> Option</a></li><li class="chapter-item expanded "><a href="spec/tuple.html"><strong aria-hidden="true">2.10.</strong> Tuple</a></li><li class="chapter-item expanded "><a href="spec/typing.html"><strong aria-hidden="true">2.11.</strong> Typing</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="spec/typing/types.html"><strong aria-hidden="true">2.11.1.</strong> Types</a></li><li class="chapter-item expanded "><a href="spec/typing/type-annotation.html"><strong aria-hidden="true">2.11.2.</strong> Type Annotation</a></li><li class="chapter-item expanded "><a href="spec/typing/type-checking.html"><strong aria-hidden="true">2.11.3.</strong> Type Checking</a></li><li class="chapter-item expanded "><a href="spec/typing/natural-cast.html"><strong aria-hidden="true">2.11.4.</strong> Natural Cast</a></li><li class="chapter-item expanded "><a href="spec/typing/union-types.html"><strong aria-hidden="true">2.11.5.</strong> Union Types</a></li></ol></li><li class="chapter-item expanded "><a href="spec/as_cast.html"><strong aria-hidden="true">2.12.</strong> as-cast</a></li><li class="chapter-item expanded "><a href="spec/blocks.html"><strong aria-hidden="true">2.13.</strong> blocks</a></li><li class="chapter-item expanded "><a href="spec/ops.html"><strong aria-hidden="true">2.14.</strong> operators</a></li><li class="chapter-item expanded "><a href="spec/modules.html"><strong aria-hidden="true">2.15.</strong> Modules</a></li></ol></li><li class="chapter-item expanded "><a href="tools.html"><strong aria-hidden="true">3.</strong> Tools</a></li><li><ol class="section"><li class="chapter-item expanded "><a href="tools/cuminc.html"><strong aria-hidden="true">3.1.</strong> cuminc</a></li><li class="chapter-item expanded "><a href="tools/cumin_py.html"><strong aria-hidden="true">3.2.</strong> cumin-py</a></li></ol></li></ol>
-            </div>
-            <div id="sidebar-resize-handle" class="sidebar-resize-handle">
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
                 <div class="sidebar-resize-indicator"></div>
             </div>
         </nav>
 
-        <!-- Track and set sidebar scroll position -->
-        <script>
-            var sidebarScrollbox = document.querySelector('#sidebar .sidebar-scrollbox');
-            sidebarScrollbox.addEventListener('click', function(e) {
-                if (e.target.tagName === 'A') {
-                    sessionStorage.setItem('sidebar-scroll', sidebarScrollbox.scrollTop);
-                }
-            }, { passive: true });
-            var sidebarScrollTop = sessionStorage.getItem('sidebar-scroll');
-            sessionStorage.removeItem('sidebar-scroll');
-            if (sidebarScrollTop) {
-                // preserve sidebar scroll position when navigating via links within sidebar
-                sidebarScrollbox.scrollTop = sidebarScrollTop;
-            } else {
-                // scroll sidebar to current active section when navigating via "next/previous chapter" buttons
-                var activeSection = document.querySelector('#sidebar .active');
-                if (activeSection) {
-                    activeSection.scrollIntoView({ block: 'center' });
-                }
-            }
-        </script>
-
-        <div id="page-wrapper" class="page-wrapper">
+        <div id="mdbook-page-wrapper" class="page-wrapper">
 
             <div class="page">
-                                <div id="menu-bar-hover-placeholder"></div>
-                <div id="menu-bar" class="menu-bar sticky">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
                     <div class="left-buttons">
-                        <label id="sidebar-toggle" class="icon-button" for="sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="sidebar">
-                            <i class="fa fa-bars"></i>
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
                         </label>
-                        <button id="theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="theme-list">
-                            <i class="fa fa-paint-brush"></i>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
                         </button>
-                        <ul id="theme-list" class="theme-popup" aria-label="Themes" role="menu">
-                            <li role="none"><button role="menuitem" class="theme" id="light">Light</button></li>
-                            <li role="none"><button role="menuitem" class="theme" id="rust">Rust</button></li>
-                            <li role="none"><button role="menuitem" class="theme" id="coal">Coal</button></li>
-                            <li role="none"><button role="menuitem" class="theme" id="navy">Navy</button></li>
-                            <li role="none"><button role="menuitem" class="theme" id="ayu">Ayu</button></li>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
                         </ul>
-                        <button id="search-toggle" class="icon-button" type="button" title="Search. (Shortkey: s)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="S" aria-controls="searchbar">
-                            <i class="fa fa-search"></i>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
                         </button>
                     </div>
 
@@ -148,543 +144,755 @@
 
                     <div class="right-buttons">
                         <a href="print.html" title="Print this book" aria-label="Print this book">
-                            <i id="print-button" class="fa fa-print"></i>
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/cympfh/cumin" title="Git repository" aria-label="Git repository">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg></span>
                         </a>
 
                     </div>
                 </div>
 
-                <div id="search-wrapper" class="hidden">
-                    <form id="searchbar-outer" class="searchbar-outer">
-                        <input type="search" id="searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="searchresults-outer" aria-describedby="searchresults-header">
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
                     </form>
-                    <div id="searchresults-outer" class="searchresults-outer hidden">
-                        <div id="searchresults-header" class="searchresults-header"></div>
-                        <ul id="searchresults">
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
                         </ul>
                     </div>
                 </div>
 
                 <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
                 <script>
-                    document.getElementById('sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
-                    document.getElementById('sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
-                    Array.from(document.querySelectorAll('#sidebar a')).forEach(function(link) {
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
                         link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
                     });
                 </script>
 
-                <div id="content" class="content">
+                <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="introduction"><a class="header" href="#introduction">Introduction</a></h1>
-<p><strong>Cumin</strong> is a Configuration Language like JSON, YAML or TOML,
-but this is Mini-Programmable, Structured and Typed.</p>
-<p>cumin has <a href="https://www.rust-lang.org/">Rust</a>-like syntax.</p>
-<pre><code class="language-rust no_run noplayground">/// example.cumin
+<p><a href="https://cympfh.cc/cumin/ja/">日本語版</a></p>
+<p><strong>Cumin</strong> is a configuration language like JSON, YAML or TOML,
+but it is mini-programmable, structured and typed.</p>
+<p>Cumin has <a href="https://www.rust-lang.org/">Rust</a>-like syntax.</p>
+<pre><code class="language-rust">/// example.cumin
 
 struct User {
     id: Int,
     name: String,
 }
 
-let names = [
+let users = [
     User(1, "cympfh"),
     User(2, "Taro"),
     User(3, "John"),
 ];
 
-names</code></pre>
+users</code></pre>
 <p>The compiler <strong>cuminc</strong> generates JSON from cumin.</p>
 <pre><code class="language-bash">$ cuminc ./example.cumin
 [{"id":1,"name":"cympfh"},{"id":2,"name":"Taro"},{"id":3,"name":"John"}]
 </code></pre>
-<div style="break-before: page; page-break-before: always;"></div><h1 id="try-online"><a class="header" href="#try-online">Try Online</a></h1>
-<p>You can <a href="https://cympfh.cc/try-cumin-online/">Try Cumin Online</a> without any installation.</p>
-<div style="break-before: page; page-break-before: always;"></div><h1 id="language-spec-v0913"><a class="header" href="#language-spec-v0913">Language Spec v0.9.13</a></h1>
-<div style="break-before: page; page-break-before: always;"></div><h1 id="overview"><a class="header" href="#overview">Overview</a></h1>
-<p>Cumin data are composed of Statements and Expressions.
-A cumin data must start with zero or more Statements and end with exact one Expression data.</p>
-<p>Frankly, it is expressed like</p>
-<pre><code>(Statement)
-    :
-(Statement)
-(Expression)
+<p>Cumin is <strong>not</strong> a Turing-complete programming language.
+It has functions and <code>if</code>, but neither loops nor recursion,
+so compilation always terminates.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="try-online"><a class="header" href="#try-online">Try Online</a></h1>
+<p>You can <a href="https://cympfh.cc/try-cumin-online/">try cumin online</a> without any installation.
+The compiler runs in your browser.</p>
+<p><a href="#environment-variables">Environment variables</a> and <a href="#modules">modules</a> are not available there.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="language-spec-v0120"><a class="header" href="#language-spec-v0120">Language Spec v0.12.0</a></h1>
+<p>See <a href="https://github.com/cympfh/cumin/blob/main/CHANGELOG.md">CHANGELOG</a> for the changes from older versions.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="overview"><a class="header" href="#overview">Overview</a></h1>
+<p>Cumin data is composed of statements and one expression.
+It starts with zero or more statements, and ends with an expression.</p>
+<pre><code>&lt;cumin&gt; ::= &lt;statements&gt; &lt;expression&gt;
+&lt;statements&gt; ::= &lt;empty&gt; | &lt;statement&gt; &lt;statements&gt;
 </code></pre>
-<p>or denoted as <code>&lt;cumin&gt;</code> in the following (pseudo-)BNF.</p>
-<pre><code>&lt;cumin&gt; :: = &lt;statements&gt; &lt;expression&gt; | &lt;expression&gt;
-&lt;statements&gt; ::= &lt;statement&gt; | &lt;statement&gt; &lt;statements&gt;
-    where
-        &lt;statement&gt; ::= (Statement)
-        &lt;expression&gt; ::= (Expression)
+<p>The value of the expression is the result.
+If the expression is omitted, the result is <code>Null</code>.</p>
+<pre><code class="language-rust">let x = 1;  // statement
+let y = 2;  // statement
+x + y       // expression</code></pre>
+<pre><code class="language-json">3
 </code></pre>
-<p>As Statement, there are <code>struct</code>, <code>enum</code> and <code>let</code>.
-<code>struct</code> and <code>enum</code> define new types.
-<code>let</code> gives names for data, which are <em>variables</em> we called.</p>
-<p>An Expression represents a Value,
-which can contain already defined types and variables.
-For examples, number literals are Values and Expressions.
-Arithmetic Expressions are Expressions (e.g. <code>(1 + x) / 2</code>).</p>
-<div style="break-before: page; page-break-before: always;"></div><h1 id="primitive-values"><a class="header" href="#primitive-values">Primitive Values</a></h1>
-<p><strong>Values</strong> are Expressions.
-In particular, primitive Values can be used in any context.</p>
+<h2 id="statements"><a class="header" href="#statements">Statements</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Statement</th><th></th></tr>
+</thead>
+<tbody>
+<tr><td><a href="#struct"><code>struct</code></a></td><td>defines a new type which has fields</td></tr>
+<tr><td><a href="#enum"><code>enum</code></a></td><td>defines a new type which is one of names</td></tr>
+<tr><td><a href="#union-types"><code>type</code></a></td><td>defines a union of types</td></tr>
+<tr><td><a href="#let"><code>let</code></a></td><td>gives a name to a value</td></tr>
+<tr><td><a href="#function"><code>fn</code></a></td><td>defines a function</td></tr>
+<tr><td><a href="#modules"><code>use</code></a></td><td>imports a module</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="expressions"><a class="header" href="#expressions">Expressions</a></h2>
+<p>An expression represents a value.
+It can contain variables, types and functions which are already defined.
+For example, number literals and arithmetic expressions such as <code>(1 + x) / 2</code> are expressions.</p>
+<h2 id="comments"><a class="header" href="#comments">Comments</a></h2>
+<p><code>//</code> starts a comment, which continues to the end of the line.</p>
+<pre><code class="language-rust">// This is a comment.
+1 // This is also a comment.</code></pre>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="primitive-values"><a class="header" href="#primitive-values">Primitive Values</a></h1>
 <h2 id="numbers"><a class="header" href="#numbers">Numbers</a></h2>
-<p>Natural numbers and integers are represented as decimal literal.</p>
-<p>For examples,</p>
-<pre><code class="language-rust no_run noplayground">123</code></pre>
-<pre><code class="language-rust no_run noplayground">-100000</code></pre>
-<p>Zero or positive numbers are Natural numbers by default,
-and negative ones are Integers.</p>
-<p>Floating numbers are denoted with period (<code>.</code>), like</p>
-<pre><code class="language-rust no_run noplayground">1.234</code></pre>
-<pre><code class="language-rust no_run noplayground">-0.1</code></pre>
-<p><em>NOTE</em>:
-You can omit leading zeros.
-For example, <code>.1</code> is <code>0.1</code>, <code>1.</code> is <code>1.0</code>.</p>
-<h3 id="number-types"><a class="header" href="#number-types">Number Types</a></h3>
-<p>There are 3 types for numbers: <code>Nat</code>, <code>Int</code> and <code>Float</code>.</p>
-<p><code>Nat</code> is Natural Numbers. It is zero or positive integers.
-<code>Int</code> is Integer Numbers.
-<code>Float</code> is Floating Numbers (pseudo-Real Numbers).</p>
+<p>There are 3 types for numbers.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Type</th><th></th><th>Range</th></tr>
+</thead>
+<tbody>
+<tr><td><code>Nat</code></td><td>Natural numbers; zero or positive integers</td><td>128 bits, unsigned</td></tr>
+<tr><td><code>Int</code></td><td>Integers</td><td>128 bits, signed</td></tr>
+<tr><td><code>Float</code></td><td>Floating point numbers</td><td>64 bits</td></tr>
+</tbody>
+</table>
+</div>
+<p>A literal without a sign is <code>Nat</code>, and one with <code>-</code> is <code>Int</code>.</p>
+<pre><code class="language-rust">123  // Nat</code></pre>
+<pre><code class="language-rust">-100_000  // Int. `_` can separate digits</code></pre>
+<p>A literal with a period (<code>.</code>) is <code>Float</code>.</p>
+<pre><code class="language-rust">-0.1</code></pre>
+<p>You can omit the leading zero; <code>.1</code> is <code>0.1</code>.
+The digits after the period are required; <code>1.</code> is an error.</p>
 <h2 id="strings"><a class="header" href="#strings">Strings</a></h2>
-<p>Strings are denoted by quoting double-quotation (<code>"</code>).</p>
-<pre><code class="language-rust no_run noplayground">"Hello, World"</code></pre>
-<h3 id="type"><a class="header" href="#type">Type</a></h3>
-<p><code>String</code> is the type for Strings.</p>
-<h3 id="escape"><a class="header" href="#escape">Escape</a></h3>
-<p>Escape with <code>\</code>.</p>
-<pre><code class="language-rust no_run noplayground">"\n\r\t\""</code></pre>
+<p>Strings are quoted by double-quotation (<code>"</code>). The type is <code>String</code>.</p>
+<pre><code class="language-rust">"Hello, World"</code></pre>
+<p>These escape sequences are available: <code>\\</code>, <code>\"</code>, <code>\'</code>, <code>\n</code>, <code>\r</code> and <code>\t</code>.</p>
+<pre><code class="language-rust">"\n\r\t\""</code></pre>
 <h2 id="booleans"><a class="header" href="#booleans">Booleans</a></h2>
-<p>There are <code>true</code> and <code>false</code> as Boolean Values.
-No other values doesn't exist.</p>
-<h3 id="type-1"><a class="header" href="#type-1">Type</a></h3>
-<p><code>Bool</code> is the type for Booleans.</p>
-<div style="break-before: page; page-break-before: always;"></div><h1 id="struct"><a class="header" href="#struct">Struct</a></h1>
-<h2 id="struct-declaration"><a class="header" href="#struct-declaration">Struct Declaration</a></h2>
+<p>There are <code>true</code> and <code>false</code>. The type is <code>Bool</code>.</p>
+<h2 id="null"><a class="header" href="#null">Null</a></h2>
+<p>There is <code>Null</code>. The type is also <code>Null</code>.</p>
+<pre><code class="language-rust">let x: Null = Null;
+x</code></pre>
+<pre><code class="language-json">null
+</code></pre>
+<p>If you want nullable values, use <a href="#option"><code>Option</code></a>.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="struct"><a class="header" href="#struct">Struct</a></h1>
+<h2 id="declaration"><a class="header" href="#declaration">Declaration</a></h2>
 <p>You can introduce new types with <code>struct</code>.</p>
-<pre><code class="language-rust no_run noplayground">struct X {
+<pre><code class="language-rust">struct X {
     x: Int,
     n: Nat,
     s: String,
 }</code></pre>
-<p>Each fields can have default Values.</p>
-<pre><code class="language-rust no_run noplayground">struct X {
+<p>Cumin always allows a trailing comma.</p>
+<pre><code>&lt;struct&gt; ::= `struct` &lt;id&gt; `{` &lt;fields&gt; `}`
+&lt;fields&gt; ::= &lt;empty&gt; | &lt;field&gt; | &lt;field&gt; `,` &lt;fields&gt;
+&lt;field&gt; ::= &lt;id&gt;
+          | &lt;id&gt; `:` &lt;type&gt;
+          | &lt;id&gt; `=` &lt;expression&gt;
+          | &lt;id&gt; `:` &lt;type&gt; `=` &lt;expression&gt;
+</code></pre>
+<h2 id="values"><a class="header" href="#values">Values</a></h2>
+<p>After you declare a struct, you can apply it to values.
+The values can be any expressions.</p>
+<pre><code class="language-rust">struct X { x: Int, n: Nat, s: String }
+
+let n = 3;
+X(12 * 3, n, "yel" + "low")</code></pre>
+<pre><code class="language-json">{"x": 36, "n": 3, "s": "yellow"}
+</code></pre>
+<p>You can also name the fields. Then they can be in any order.</p>
+<pre><code class="language-rust">struct X { x: Int, n: Nat, s: String }
+
+X { s = "yellow", n = 123, x = 0 }</code></pre>
+<p><code>X( )</code> and <code>X{ }</code> have the same meaning, and both styles can be mixed.
+Named ones must come after the others.</p>
+<pre><code class="language-rust">struct X { x: Int, n: Nat, s: String }
+
+X(0, s = "yellow", n = 123)</code></pre>
+<p>It is an error to give an unknown field, to give a field twice, or to lack a field.</p>
+<pre><code class="language-rust">struct X { x: Int, n: Nat, s: String }
+
+X(0, 123, name = "yellow")  // Error: Not supplied Argument `s` for `X`</code></pre>
+<h2 id="default-values"><a class="header" href="#default-values">Default Values</a></h2>
+<p>Fields can have default values, and then you can omit them.</p>
+<pre><code class="language-rust">struct X {
     x: Int,
     n: Nat = 0,
     s: String,
-}</code></pre>
-<p><em>NOTE</em>:
-Cumin always allows comma-trailing.
-The last <code>,</code> is optional completely, but I recommend putting ','.</p>
-<p>This Statement syntax can be denoted as <code>&lt;struct&gt;</code> in the following BNF.</p>
-<pre><code>&lt;struct&gt; ::= struct &lt;id&gt; { &lt;fields&gt; }
-&lt;fields&gt; ::= &lt;field&gt; | &lt;field&gt; `,` | &lt;field&gt; `,` &lt;fields&gt;
-&lt;fields&gt; ::= &lt;id&gt; `:` &lt;type&gt; | &lt;id&gt; `:` &lt;type&gt; `=` &lt;expression&gt;
+}
 
-where
-    &lt;id&gt; ::= (identifier)
-    &lt;type&gt; ::= (type name)
-    &lt;expression&gt; ::= (Expression)
+X { s = "yellow", x = 0 }</code></pre>
+<pre><code class="language-json">{"x": 0, "n": 0, "s": "yellow"}
 </code></pre>
-<h2 id="struct-values"><a class="header" href="#struct-values">Struct Values</a></h2>
-<p>After you declared structs, you can apply them.</p>
-<p>For example, the previous struct <code>X</code> has three fields <code>x</code>, <code>n</code> and <code>s</code>.
-You can create <code>X</code> Values by appling three Values.</p>
-<pre><code class="language-rust no_run noplayground">X(0, 123, "yellow")</code></pre>
-<p>Applied Values can be any Expression.</p>
-<pre><code class="language-rust no_run noplayground">let n = -3;
-X(12 * 3, n, "yel" + "low")</code></pre>
-<p>This style is similar to the function apply in many Programming Languages.
-Cumin has another style.</p>
-<pre><code class="language-rust no_run noplayground">X { s = "yellow", n = 123, x = 0 }</code></pre>
-<p>Because any fields are named, the appling Values can be in any order.
-And you can omit the fields having default Values.</p>
-<pre><code class="language-rust no_run noplayground">X { s = "yellow", x = 0 }  // n is omitted, and the default Value `0` be applied.</code></pre>
-<div style="break-before: page; page-break-before: always;"></div><h1 id="enum"><a class="header" href="#enum">Enum</a></h1>
-<p>Cumin's Enum is very simple (likewise C-language).</p>
-<pre><code class="language-rust no_run noplayground">enum Z {
+<p>Default values can use other structs and enums, even if they are declared later.
+They cannot use variables and functions.</p>
+<pre><code class="language-rust">struct Server { address: Address = Address("localhost") }
+struct Address { host: String, port: Nat = 80 }
+
+Server()</code></pre>
+<pre><code class="language-json">{"address": {"host": "localhost", "port": 80}}
+</code></pre>
+<h2 id="types-of-fields"><a class="header" href="#types-of-fields">Types of Fields</a></h2>
+<p>The type of a field can be omitted.
+If the field has a default value, the type is inferred from it.</p>
+<pre><code class="language-rust">struct X { n = 0 }
+
+X("zero")  // Error: No ways to cast Str("zero") =&gt; Nat</code></pre>
+<p>If it does not, the field accepts any value.
+<code>x: Any</code> also accepts any value, regardless of the default value.</p>
+<h2 id="properties"><a class="header" href="#properties">Properties</a></h2>
+<p><code>.</code> takes the value of a field.</p>
+<pre><code class="language-rust">struct Point { x: Int, y: Int }
+struct Line { from: Point, to: Point }
+
+let line = Line(Point(0, 0), Point(3, 4));
+line.to.x + Point(1, 2).y</code></pre>
+<pre><code class="language-json">5
+</code></pre>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="enum"><a class="header" href="#enum">Enum</a></h1>
+<p>Cumin’s enum is very simple, like that of the C language.</p>
+<pre><code class="language-rust">enum Z {
     A, B, C,
-}</code></pre>
-<p>This declaration introduces new type <code>Z</code> and three Values
-<code>Z::A</code>, <code>Z::B</code> and <code>Z::C</code>.</p>
-<div style="break-before: page; page-break-before: always;"></div><h1 id="let"><a class="header" href="#let">let</a></h1>
+}
+
+[Z::A, Z::C]</code></pre>
+<pre><code class="language-json">["A", "C"]
+</code></pre>
+<p>This declaration introduces a new type <code>Z</code> and three values
+<code>Z::A</code>, <code>Z::B</code> and <code>Z::C</code>.
+They become strings in the output.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="let"><a class="header" href="#let">let</a></h1>
 <h2 id="let-statement"><a class="header" href="#let-statement">let Statement</a></h2>
-<p>The <code>let</code> Statement gives names to data.</p>
-<pre><code class="language-rust no_run noplayground">let x: Int = 1 + 2;</code></pre>
-<p>Type annotation is freely optional.</p>
-<pre><code class="language-rust no_run noplayground">let x = 1 + 2;</code></pre>
-<p>This Statement computes the expression <code>1 + 2</code> (the result is <code>3</code> of course),
-and we call it <code>x</code>.
-Frankly, this is a variable,
-and you can use <code>x</code> as a Value.</p>
-<p>The last <code>;</code> is required.
-This Statement can be denoted by following BNF;</p>
+<p>The <code>let</code> statement gives a name to a value.</p>
+<pre><code class="language-rust">let x: Int = 1 + 2;</code></pre>
+<p>The type annotation is optional.</p>
+<pre><code class="language-rust">let x = 1 + 2;</code></pre>
+<p>This statement computes the expression <code>1 + 2</code>, and we call the result <code>x</code>.
+You can use <code>x</code> as a value after that.</p>
+<p>The last <code>;</code> is required.</p>
 <pre><code>&lt;let&gt; ::= `let` &lt;name&gt; `=` &lt;expression&gt; `;`
         | `let` &lt;name&gt; `:` &lt;type&gt; `=` &lt;expression&gt; `;`
 
 &lt;name&gt; ::= &lt;identifier&gt;
 </code></pre>
-<h2 id="shadowing"><a class="header" href="#shadowing">shadowing</a></h2>
-<p>When some variables are defined already,
-you can declare the same names with <code>let</code>.
-New data shadows old data.</p>
-<pre><code class="language-rust no_run noplayground">let x = 1;
+<h2 id="shadowing"><a class="header" href="#shadowing">Shadowing</a></h2>
+<p>You can declare the same name again.
+The new value shadows the old one, and the type can be different.</p>
+<pre><code class="language-rust">let x = 1;
 // Here, x is Nat 1.
 
 let x = "hoge";
-// Here, x is String "hoge".</code></pre>
-<p>Once variables are shadowed, they cannot be used.</p>
-<div style="break-before: page; page-break-before: always;"></div><h1 id="function"><a class="header" href="#function">Function</a></h1>
-<h2 id="declaration"><a class="header" href="#declaration">Declaration</a></h2>
-<p>Functions are declared with <code>fn</code> keyword or <code>let</code> keyword.</p>
+// Here, x is String "hoge".
+
+x</code></pre>
+<pre><code class="language-json">"hoge"
+</code></pre>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="function"><a class="header" href="#function">Function</a></h1>
+<h2 id="declaration-1"><a class="header" href="#declaration-1">Declaration</a></h2>
+<p>Functions are declared with the <code>fn</code> keyword or the <code>let</code> keyword.</p>
 <pre><code>&lt;function&gt; ::=
       `fn` &lt;name&gt; `(` &lt;args&gt; `)` `=` &lt;expr&gt; `;`
     | `let` &lt;name&gt; `(` &lt;args&gt; `)` `=` &lt;expr&gt; `;`
 
 &lt;name&gt; ::= &lt;identifier&gt;
 
-&lt;args&gt; ::=
-      &lt;empty&gt;
-    | &lt;var&gt; `:` &lt;type&gt;
-    | &lt;var&gt; `:` &lt;type&gt; `,` &lt;args&gt;
+&lt;args&gt; ::= &lt;empty&gt; | &lt;arg&gt; | &lt;arg&gt; `,` &lt;args&gt;
+&lt;arg&gt; ::= &lt;var&gt; `:` &lt;type&gt;
+        | &lt;var&gt; `:` &lt;type&gt; `=` &lt;expr&gt;
 </code></pre>
-<h3 id="examples"><a class="header" href="#examples">Examples</a></h3>
-<pre><code class="language-rust no_run noplayground">fn doubled(x: Nat) = x * 2;
-doubled(10) // 20</code></pre>
-<pre><code class="language-rust no_run noplayground">struct S {
-    x: Int,
-}
+<p>The types of arguments are required. The type of the result is not written.</p>
+<pre><code class="language-rust">fn doubled(x: Nat) = x * 2;
+doubled(10)</code></pre>
+<pre><code class="language-json">20
+</code></pre>
+<pre><code class="language-rust">struct S { x: Int }
 
 fn inc(x: Int) = S { x = x + 1 };
 let dec(x: Int) = S(x-1);
 
-[inc(2), dec(2)]  // S{x=3}, S{x=1}</code></pre>
+[inc(2), dec(2)]</code></pre>
+<pre><code class="language-json">[{"x": 3}, {"x": 1}]
+</code></pre>
+<h2 id="default-values-and-named-arguments"><a class="header" href="#default-values-and-named-arguments">Default Values and Named Arguments</a></h2>
+<p>They are the same as those of <a href="#struct">structs</a>.</p>
+<pre><code class="language-rust">fn address(host: String, port: Nat = 80) = host + ":" + port as String;
+
+[
+    address("a"),
+    address("b", 8080),
+    address("c", port = 443),
+    address(port = 22, host = "d"),
+]</code></pre>
+<pre><code class="language-json">["a:80", "b:8080", "c:443", "d:22"]
+</code></pre>
 <h2 id="lexical-scopes"><a class="header" href="#lexical-scopes">Lexical Scopes</a></h2>
-<pre><code class="language-rust no_run noplayground">let z = 1;
+<p>A function uses the variables at the point where it is declared.
+So do the default values of the arguments.</p>
+<pre><code class="language-rust">let z = 1;
+fn one() = z;  // This `z` is 1.
 
-fn one() = z;  // this `z` is 1.
-
-// `one` can be referred from here.
-
-let z: String = "2";
-
-// `two` cannot be used yet.
-let x = two();
-// ↑ ERROR!
-
-fn two() = z;  // this `z` is "2" now.
+let z = "2";
+fn two() = z;  // This `z` is "2".
 
 {{
-    a = one(),  // 1
-    b = two(),  // "2"
+    a = one(),
+    b = two(),
 }}</code></pre>
-<h2 id="note-cannot-be-used-recursively"><a class="header" href="#note-cannot-be-used-recursively">NOTE: Cannot be used recursively</a></h2>
-<p>The internal definition of <code>f</code> cannot refer to <code>f</code>.</p>
-<pre><code class="language-rust no_run noplayground">fn f(x: Int) = f(x - 1);  // Error: Cannot resolve name `f`.</code></pre>
-<p>This is because of cumin's NO-LOOP policy.</p>
-<div style="break-before: page; page-break-before: always;"></div><h1 id="dictionary"><a class="header" href="#dictionary">Dictionary</a></h1>
-<p>Dictionary is a Value data which can have any fields with any types.
-It is denoted by quoting with <code>{{</code> and <code>}}</code>.</p>
-<pre><code class="language-rust no_run noplayground">{{
+<pre><code class="language-json">{"a": 1, "b": "2"}
+</code></pre>
+<p>A function cannot be used before its declaration.</p>
+<pre><code class="language-rust">let x = two();  // Error: Cannot resolve name `two`.
+fn two() = 2;</code></pre>
+<h2 id="no-recursion"><a class="header" href="#no-recursion">No Recursion</a></h2>
+<p>The definition of <code>f</code> cannot refer to <code>f</code> itself.</p>
+<pre><code class="language-rust">fn f(x: Int) = f(x - 1);
+f(1)  // Error: Cannot resolve name `f`.</code></pre>
+<p>This is because of cumin’s NO-LOOP policy.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="if"><a class="header" href="#if">if</a></h1>
+<p><code>if</code> is an expression, which selects one of two values.</p>
+<pre><code class="language-rust">let workers = if $STAGE == "production" { 16 } else { 1 };
+workers</code></pre>
+<pre><code>&lt;if&gt; ::= `if` &lt;condition&gt; &lt;block&gt; `else` &lt;block&gt;
+       | `if` &lt;condition&gt; &lt;block&gt; `else` &lt;if&gt;
+</code></pre>
+<p>The condition must be <code>Bool</code>, and <code>else</code> is required.
+You can continue with <code>else if</code>.</p>
+<pre><code class="language-rust">fn size(x: Nat) =
+    if x &lt; 10 { "small" }
+    else if x &lt; 100 { "medium" }
+    else { "large" };
+
+[size(5), size(50), size(500)]</code></pre>
+<pre><code class="language-json">["small", "medium", "large"]
+</code></pre>
+<p>Branches are <a href="#blocks">blocks</a>, so they can have statements.
+When a branch is only a dictionary, you don’t need another pair of braces.</p>
+<pre><code class="language-rust">if true {{ x = 1 }} else {{ x = 2 }}</code></pre>
+<h2 id="evaluation"><a class="header" href="#evaluation">Evaluation</a></h2>
+<p>Only the selected branch is evaluated.</p>
+<pre><code class="language-rust">let n = 0;
+if n == 0 { 0 } else { 100 / n }  // no division by zero</code></pre>
+<pre><code class="language-json">0
+</code></pre>
+<h2 id="type-checking"><a class="header" href="#type-checking">Type Checking</a></h2>
+<p>Both branches are type-checked before evaluation, and must have the same type.
+So a mistake in the settings for production is found in development too.</p>
+<pre><code class="language-rust">if true { 1 } else { "one" }  // Error: Branches have different types: Nat and String</code></pre>
+<p>Undefined names and wrong arguments in the branches are errors as well.</p>
+<p>In functions, <code>if</code> is checked where the function is declared, even if it is never called.</p>
+<pre><code class="language-rust">fn f(x: Int) = if x == 0 { 0 } else { [x] };  // Error: Branches have different types: Nat and Array(Int)</code></pre>
+<p>If the types are different kinds of numbers, the result is <a href="#natural-cast">casted</a> to the wider one.
+When you need values of different types, use <a href="#union-types">union types</a>.</p>
+<pre><code class="language-rust">type Limit = Nat | String;
+if $STAGE == "production" { Limit("unlimited") } else { Limit(10) }</code></pre>
+<p>Values of <code>Any</code> and fields of <a href="#dictionary">dictionaries</a> are not checked, because their types are unknown.</p>
+<h2 id="note-structs-in-the-condition"><a class="header" href="#note-structs-in-the-condition">NOTE: Structs in the Condition</a></h2>
+<p><code>S { ... }</code> cannot be written directly in the condition,
+because <code>{</code> is regarded as the beginning of the branch.
+Use <code>S( ... )</code>, or parentheses.</p>
+<pre><code class="language-rust">struct S { x: Int }
+let s = S(1);
+
+[
+    if s == S(1) { "same" } else { "different" },
+    if s == (S { x = 2 }) { "same" } else { "different" },
+]</code></pre>
+<pre><code class="language-json">["same", "different"]
+</code></pre>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="dictionary"><a class="header" href="#dictionary">Dictionary</a></h1>
+<p>A dictionary is a value which can have any fields of any types.
+It is enclosed by <code>{{</code> and <code>}}</code>.</p>
+<pre><code class="language-rust">{{
     x = 1,
     y = -2.3,
     s = "yellow",
 }}</code></pre>
-<p>If you need, each fields can have type-annotation optionally.</p>
-<pre><code class="language-rust no_run noplayground">{{
+<p>Each field can have a type annotation.</p>
+<pre><code class="language-rust">{{
     x: Int = 1,
     y = -2.3,
     s: String = "yellow",
 }}</code></pre>
-<p>This is sometimes convenience but not type-safe.
-If two or more dictionaries have same fields with same types,
-it is chance to define a struct.</p>
-<div style="break-before: page; page-break-before: always;"></div><h1 id="array"><a class="header" href="#array">Array</a></h1>
-<p>An Array is a Value data containing zero or more elements in order.
-It is required that all elements have same types,
-therefore any Array can be called an Array of type <code>T</code> where <code>T</code> is the type of elements.</p>
-<p>For example,
-the following is an Array of <code>Int</code>.</p>
-<pre><code class="language-rust no_run noplayground">[
+<p><code>.</code> takes the value of a field.</p>
+<pre><code class="language-rust">let config = {{
+    server = {{ host = "localhost", port = 80 }},
+}};
+config.server.port</code></pre>
+<pre><code class="language-json">80
+</code></pre>
+<p>Dictionaries are convenient, but not type-safe.
+If two or more dictionaries have the same fields, consider defining a <a href="#struct">struct</a>.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="array"><a class="header" href="#array">Array</a></h1>
+<p>An array contains zero or more elements in order.
+All elements must have the same type.
+The type of an array is <code>Array&lt;T&gt;</code>, where <code>T</code> is the type of the elements.</p>
+<pre><code class="language-rust">[
     1,
     2,
     -3,
     4 - 4,
 ]</code></pre>
-<p>The type of this data is <code>Array&lt;Int&gt;</code>.</p>
-<div style="break-before: page; page-break-before: always;"></div><h1 id="option"><a class="header" href="#option">Option</a></h1>
-<p>If you want <em>null</em>-able Values, <code>Option</code> is very suitable.
-For any type <code>T</code>, <code>Option&lt;T&gt;</code> is valid type and it is <em>null</em>-able.
-Null Value can be denoted as <code>None</code>.</p>
-<pre><code class="language-rust no_run noplayground">let name: Option&lt;String&gt; = None;</code></pre>
-<p>In other hand, not <em>null</em> Values for <em>null</em>-able are denoted with <code>Some(_)</code>.</p>
-<pre><code class="language-rust no_run noplayground">let name: Option&lt;String&gt; = Some("MGR");</code></pre>
-<p><code>Some</code> is considered as a natural transformation <code>T -&gt; Option&lt;T&gt;</code> representing <strong>not</strong> <em>null</em> Values.</p>
-<div style="break-before: page; page-break-before: always;"></div><h1 id="tuple"><a class="header" href="#tuple">Tuple</a></h1>
-<p>Tuples are structures which can have different type values.</p>
-<pre><code class="language-rust no_run noplayground">let x = (1, "str");  // (Nat, String)</code></pre>
-<p><code>x</code> is a pair of <code>Nat</code> and <code>String</code>.
-The <code>(Nat, String)</code> is the type of <code>x</code>.</p>
-<p>If you aren't familiar to tuples, this is considered as a kind of struct,
-which has no field names.</p>
-<pre><code class="language-rust no_run noplayground">struct Anonymous {
-    __field_0: Int,
-    __field_1: String,
-}
-let x = Anonymous(1, "str");</code></pre>
-<div style="break-before: page; page-break-before: always;"></div><h1 id="typing"><a class="header" href="#typing">Typing</a></h1>
+<p>The type of this array is <code>Array&lt;Int&gt;</code>.</p>
+<h2 id="element-access"><a class="header" href="#element-access">Element Access</a></h2>
+<p><code>xs[i]</code> is the element of <code>xs</code> at the index <code>i</code>. The first index is 0.</p>
+<pre><code class="language-rust">let xs = [10, 20, 30];
+let servers = [
+    {{ host = "a", ports = [80, 443] }},
+    {{ host = "b", ports = [8080] }},
+];
+
+{{
+    first = xs[0],
+    last = xs[3 - 1],
+    port = servers[0].ports[1],
+}}</code></pre>
+<pre><code class="language-json">{"first": 10, "last": 30, "port": 443}
+</code></pre>
+<p>It is an error if the index is out of range or negative.</p>
+<pre><code class="language-rust">[10, 20, 30][3]  // Error: Index Nat(3) is out of range of Array with 3 elements</code></pre>
+<h2 id="functions-for-arrays"><a class="header" href="#functions-for-arrays">Functions for Arrays</a></h2>
+<p><code>concat</code> joins arrays. The operator <code>++</code> does the same for two arrays.
+<code>reverse</code> reverses an array.</p>
+<pre><code class="language-rust">{{
+    a = concat([1], [2, 3], [4]),
+    b = [1] ++ [2, 3],
+    c = reverse([1, 2, 3]),
+}}</code></pre>
+<pre><code class="language-json">{"a": [1, 2, 3, 4], "b": [1, 2, 3], "c": [3, 2, 1]}
+</code></pre>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="option"><a class="header" href="#option">Option</a></h1>
+<p><code>Option</code> is for nullable values.
+For any type <code>T</code>, <code>Option&lt;T&gt;</code> is a type, and <code>None</code> is its null value.</p>
+<pre><code class="language-rust">let name: Option&lt;String&gt; = None;
+name</code></pre>
+<pre><code class="language-json">null
+</code></pre>
+<p>Values which are not null are written as <code>Some(_)</code>.</p>
+<pre><code class="language-rust">let name: Option&lt;String&gt; = Some("MGR");
+name</code></pre>
+<pre><code class="language-json">"MGR"
+</code></pre>
+<p>A <code>T</code> value is not casted to <code>Option&lt;T&gt;</code> implicitly.</p>
+<pre><code class="language-rust">let name: Option&lt;String&gt; = "MGR";  // Error: No ways to cast Str("MGR") =&gt; Option(String)</code></pre>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="tuple"><a class="header" href="#tuple">Tuple</a></h1>
+<p>Tuples can have values of different types.</p>
+<pre><code class="language-rust">let x: (Nat, String) = (1, "str");
+x</code></pre>
+<pre><code class="language-json">[1, "str"]
+</code></pre>
+<p><code>x</code> is a pair of <code>Nat</code> and <code>String</code>, and its type is <code>(Nat, String)</code>.
+Tuples become arrays in the output.</p>
+<p>A tuple is a kind of struct which has no field names.
+There is no way to take an element of a tuple.
+If you need it, use a <a href="#struct">struct</a>.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="typing"><a class="header" href="#typing">Typing</a></h1>
 <p>In cumin, all data are typed gradually. Enjoy!</p>
-<div style="break-before: page; page-break-before: always;"></div><h1 id="types"><a class="header" href="#types">Types</a></h1>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="types"><a class="header" href="#types">Types</a></h1>
 <h2 id="primitive-types"><a class="header" href="#primitive-types">Primitive Types</a></h2>
-<p>There are following types in prior.</p>
-<pre><code class="language-rust no_run noplayground">Any
-Nat
-Int
-Float
-Bool
-String
-Array&lt;_&gt;
-Option&lt;_&gt;</code></pre>
-<p><code>Any</code> is the top type for any values.
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Type</th><th></th></tr>
+</thead>
+<tbody>
+<tr><td><code>Any</code></td><td>any value</td></tr>
+<tr><td><code>Nat</code></td><td>natural numbers; 0 or positive integers</td></tr>
+<tr><td><code>Int</code></td><td>integers</td></tr>
+<tr><td><code>Float</code></td><td>floating point numbers</td></tr>
+<tr><td><code>Bool</code></td><td><code>true</code> and <code>false</code></td></tr>
+<tr><td><code>String</code></td><td>strings</td></tr>
+<tr><td><code>Null</code></td><td><code>Null</code></td></tr>
+</tbody>
+</table>
+</div>
+<p><code>Any</code> is the top type for all values.
 This is convenient for gradual typing.
-<code>_</code> is alias for <code>Any</code>.</p>
-<p><code>Nat</code> is for Natural Numbers (0 or positive integers), and <code>Int</code> is for Integers.</p>
-<p><code>Array</code> and <code>Option</code> have type parameter.
-<code>&lt;_&gt;</code> is the placeholder.
-In actual code, it should be filled <code>&lt;_&gt;</code> with some type.
-For example, <code>Array&lt;Int&gt;</code> is an array of Int Values.
-Type parameters can be nested.
-<code>Array&lt;Array&lt;Option&lt;Int&gt;&gt;&gt;</code>
-is an array of an array of option of Int Values.</p>
+<code>_</code> is an alias for <code>Any</code>.</p>
+<h2 id="composite-types"><a class="header" href="#composite-types">Composite Types</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Type</th><th></th></tr>
+</thead>
+<tbody>
+<tr><td><code>Array&lt;T&gt;</code></td><td><a href="#array">arrays</a> of <code>T</code></td></tr>
+<tr><td><code>Option&lt;T&gt;</code></td><td><code>T</code> or <a href="#option"><code>None</code></a></td></tr>
+<tr><td><code>(S, T)</code></td><td><a href="#tuple">tuples</a> of <code>S</code> and <code>T</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>They can be nested.
+For example, <code>Array&lt;Option&lt;Int&gt;&gt;</code> is an array of options of <code>Int</code>.</p>
 <h2 id="custom-types"><a class="header" href="#custom-types">Custom Types</a></h2>
-<p>After you declared <code>struct</code>-s and <code>enum</code>-s, the names are new types.
-The names will be the names of types.</p>
-<pre><code class="language-rust no_run noplayground">struct X {}
+<p>The names declared by <a href="#struct"><code>struct</code></a>, <a href="#enum"><code>enum</code></a> and <a href="#union-types"><code>type</code></a> are types.</p>
+<pre><code class="language-rust">struct X {}
 
 // `X` is a type now.
 
 let x: X = X();</code></pre>
-<div style="break-before: page; page-break-before: always;"></div><h1 id="type-annotation"><a class="header" href="#type-annotation">Type Annotation</a></h1>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="type-annotation"><a class="header" href="#type-annotation">Type Annotation</a></h1>
 <h2 id="typed-let"><a class="header" href="#typed-let">Typed Let</a></h2>
-<p><code>let</code> statement may have type annotations.</p>
-<pre><code class="language-rust no_run noplayground">let x: Int = 100;</code></pre>
+<p><code>let</code> statements may have type annotations.</p>
+<pre><code class="language-rust">let x: Int = 100;</code></pre>
 <p><code>cuminc</code> evaluates this in the following steps:</p>
 <ol>
 <li>eval <code>100</code>
 <ul>
-<li>the type infered as <code>Nat</code> because it is a (non-negative) natural number.</li>
+<li>The type is inferred as <code>Nat</code>, because it is a natural number.</li>
 </ul>
 </li>
 <li>natural cast
 <ul>
 <li><code>x</code> is annotated as <code>Int</code>.</li>
-<li><code>Nat</code> can be casted to <code>Int</code> naturally.</li>
+<li><code>Nat</code> can be casted to <code>Int</code> <a href="#natural-cast">naturally</a>.</li>
 <li>get <code>100</code> as <code>Int</code>.</li>
 </ul>
 </li>
 <li>name it <code>x</code></li>
 </ol>
-<p>In the natural cast, <code>cuminc</code> doesn't coerce forcibly.
-For example, <code>String</code> to <code>Int</code>, <code>Int</code> to <code>Nat</code>.
-<strong>NOTE</strong>: If you need, <code>as</code>-cast coerce to other types.</p>
+<p>The natural cast does not coerce values forcibly.
+For example, <code>String</code> to <code>Int</code> and <code>Int</code> to <code>Nat</code> are errors.
+If you need them, use <a href="#as-cast"><code>as</code></a>.</p>
+<pre><code class="language-rust">let x: Int = "100";  // Error: No ways to cast Str("100") =&gt; Int</code></pre>
 <p>The type annotation is optional.
-If it is omitted, the step 2 will be skipped.</p>
-<pre><code class="language-rust no_run noplayground">let x = 100;</code></pre>
+If it is omitted, step 2 is skipped.</p>
+<pre><code class="language-rust">let x = 100;</code></pre>
 <p>In this example, <code>x</code> is <code>Nat</code>.</p>
 <h2 id="typed-struct"><a class="header" href="#typed-struct">Typed Struct</a></h2>
-<p>In structs, all fields should be type annotated.</p>
-<pre><code class="language-rust no_run noplayground">struct S {
+<p>The fields of structs should be annotated.</p>
+<pre><code class="language-rust">struct S {
     x: Nat,
     y: Int,
     z: Array&lt;String&gt;,
-}</code></pre>
-<p>When constructing struct values (applying), <code>cuminc</code> checks the types of applied values.</p>
-<pre><code class="language-rust no_run noplayground">S {
+}
+
+S {
     x = 1,
     y = -2,
     z = ["cumin"],
 }</code></pre>
-<div style="break-before: page; page-break-before: always;"></div><h1 id="type-checking"><a class="header" href="#type-checking">Type Checking</a></h1>
+<p>When a struct is applied, <code>cuminc</code> checks the types of the given values.
+See <a href="#struct">Struct</a> for fields without annotations.</p>
+<h2 id="typed-function"><a class="header" href="#typed-function">Typed Function</a></h2>
+<p>The arguments of <a href="#function">functions</a> must be annotated.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="type-checking-1"><a class="header" href="#type-checking-1">Type Checking</a></h1>
+<p>Types are checked when values are evaluated.
+In addition, both branches of <a href="#if"><code>if</code></a> are checked before evaluation.</p>
 <h2 id="array-1"><a class="header" href="#array-1">Array</a></h2>
-<p>In general JSON, Arrays can contain various values.</p>
-<pre><code class="language-json">// In JSON, this is OK.
-[1, 3.14, ["cumin"]]
+<p>In JSON, arrays can contain various values.</p>
+<pre><code>[1, 3.14, ["cumin"]]
 </code></pre>
-<p>But this is very strange and buggy.
-In cumin, Arrays should contain values with same type.</p>
-<pre><code class="language-rust no_run noplayground">// In cumin, this is NG.
-[1, 3.14, ["cumin"]]</code></pre>
-<p>This occurs and error</p>
+<p>But this is error-prone.
+In cumin, arrays must contain values of the same type.</p>
+<pre><code class="language-rust">[1, 3.14, ["cumin"]]  // Error</code></pre>
+<p>This is the message:</p>
 <pre><code>Error: Cannot infer type of Array([Nat(1), Float(3.14), Array(String, [Str("cumin")])]); Hint: Array cannot contain values with different types.
 </code></pre>
 <h2 id="any-type"><a class="header" href="#any-type">Any Type</a></h2>
 <p><code>Any</code> is the top type.</p>
-<pre><code class="language-rust no_run noplayground">let x: Any = 100;</code></pre>
-<p>This is ok. And don't worry. <code>cuminc</code> knows that <code>x</code> is <code>Nat</code> (because <code>100</code> is <code>Nat</code>).
-<code>Any</code> is convenient in some cases.
-This example is trivial, and it is equivalent to <code>let</code> statement without type annotation.</p>
-<p>For example, <code>Array&lt;Any&gt;</code> is a type for <strong>Something Arrays</strong>.</p>
-<pre><code class="language-rust no_run noplayground">let xs: Array&lt;Any&gt; = [
+<pre><code class="language-rust">let x: Any = 100;</code></pre>
+<p><code>cuminc</code> still knows that <code>x</code> is <code>Nat</code>, because <code>100</code> is <code>Nat</code>.
+This is equivalent to the <code>let</code> statement without the type annotation.</p>
+<p><code>Array&lt;Any&gt;</code> is a type for arrays of something.</p>
+<pre><code class="language-rust">let xs: Array&lt;Any&gt; = [
     1, 2, 3
 ];</code></pre>
-<p>In this example,</p>
-<ol>
-<li>The elements are all <code>Nat</code>.</li>
-<li><code>xs</code> is a something array <code>Array&lt;_&gt;</code>.</li>
-<li>These facts conclude that <code>xs</code> is <code>Array&lt;Nat&gt;</code>.</li>
-</ol>
-<p>Because <code>_</code> is an alias for <code>Any</code>, you can write</p>
-<pre><code class="language-rust no_run noplayground">let xs: Array&lt;_&gt; = [
-    1, 2, 3
-];</code></pre>
-<p>It is <strong>unsafe</strong> that struct fields are declared as <code>Any</code>.</p>
-<pre><code class="language-rust no_run noplayground">struct Data {
-    data: Any,
-}</code></pre>
-<p>Since <code>data</code> can be any values, followings are all valid.</p>
-<pre><code class="language-rust no_run noplayground">let x = Data {
-    data = 1,  // Nat
-};
-
-let y = Data {
-    data = 3.14,  // Float
-};
-
-let z = Data {
-    data = ["cumin"]  // Array&lt;String&gt;
-};</code></pre>
-<p>And <code>cuminc</code> knows only that <code>x</code>, <code>y</code> and <code>z</code> are just <code>Data</code>, and ignores the type of <code>data</code>.
-So they have all same type!</p>
-<h3 id="hack-array-with-various-data"><a class="header" href="#hack-array-with-various-data">Hack: Array with various data.</a></h3>
-<p>In cumin v0.9.7, This is ok.</p>
-<pre><code class="language-rust no_run noplayground">struct Data {
+<p><code>xs</code> is an array, and the elements are <code>Nat</code>. So <code>xs</code> is <code>Array&lt;Nat&gt;</code>.
+Because <code>_</code> is an alias for <code>Any</code>, you can write <code>Array&lt;_&gt;</code> too.</p>
+<p>It is <strong>unsafe</strong> to declare struct fields as <code>Any</code>.</p>
+<pre><code class="language-rust">struct Data {
     data: Any,
 }
 
-let x = Data {
-    data = 1,  // Nat
-};
-
-let y = Data {
-    data = 3.14,  // Float
-};
-
-let z = Data {
-    data = ["cumin"]  // Array&lt;String&gt;
-};
+let x = Data(1);          // Nat
+let y = Data(3.14);       // Float
+let z = Data(["cumin"]);  // Array&lt;String&gt;
 
 [x, y, z]</code></pre>
-<p>Because the last data is just <code>Array&lt;Data&gt;</code>.
-<strong>NOTE</strong>: No warrantry to support this hack.</p>
-<div style="break-before: page; page-break-before: always;"></div><h1 id="natural-cast"><a class="header" href="#natural-cast">Natural Cast</a></h1>
+<p><code>cuminc</code> knows only that <code>x</code>, <code>y</code> and <code>z</code> are <code>Data</code>, and ignores the types of <code>data</code>.
+So they have the same type, and an array can contain them.</p>
+<p><a href="#union-types">Union types</a> are safer, when you know the possible types.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="natural-cast"><a class="header" href="#natural-cast">Natural Cast</a></h1>
 <p>For types <code>S</code> and <code>T</code>,
-we denote <code>S -&gt; T</code> describing that <code>S</code> can be casted to <code>T</code> naturally.</p>
-<p>And <code>S -&gt; T</code> if and only if the following code is valid when <code>x</code> has type <code>S</code>:</p>
-<pre><code class="language-rust no_run noplayground">let y: T = x;  // when x:S.</code></pre>
-<p>There are two rules for natural cast.</p>
-<h2 id="numbers-downcast"><a class="header" href="#numbers-downcast">Numbers downcast</a></h2>
-<pre><code class="language-rust no_run noplayground">Nat -&gt; Int -&gt; Float</code></pre>
-<p><strong>NOTE</strong>: <code>-&gt;</code> is transitive.
-The fact that <code>S -&gt; T</code>, <code>T -&gt; U</code> and <code>S -&gt; U</code> are denoted as <code>S -&gt; T -&gt; U</code>.</p>
-<p>Any natural numbers can be considered as integers or as floating numbers.
-But the inverse doesn't hold on.</p>
-<h2 id="all-values-are-any"><a class="header" href="#all-values-are-any">All values are <code>Any</code></a></h2>
+<code>S -&gt; T</code> denotes that <code>S</code> can be casted to <code>T</code> naturally.</p>
+<p>It means that the following code is valid when <code>x</code> has type <code>S</code>:</p>
+<pre><code>let y: T = x;
+</code></pre>
+<p><code>-&gt;</code> is transitive.
+We write <code>S -&gt; T -&gt; U</code> for <code>S -&gt; T</code>, <code>T -&gt; U</code> and <code>S -&gt; U</code>.</p>
+<h2 id="numbers-1"><a class="header" href="#numbers-1">Numbers</a></h2>
+<pre><code>Nat -&gt; Int -&gt; Float
+</code></pre>
+<p>Any natural number can be regarded as an integer, and as a floating point number.
+But the inverse doesn’t hold.</p>
+<p><code>Nat</code> has larger numbers than <code>Int</code>. It is an error to cast them to <code>Int</code>.</p>
+<h2 id="any"><a class="header" href="#any">Any</a></h2>
 <p>For any type <code>S</code>, <code>S -&gt; Any</code>.</p>
-<div style="break-before: page; page-break-before: always;"></div><h1 id="union-types"><a class="header" href="#union-types">Union Types</a></h1>
-<h2 id="type-statement"><a class="header" href="#type-statement"><code>type</code> statement</a></h2>
-<p>Union Types are declared with <code>type</code> keyword and variants are described one or more types separated by <code>|</code>.</p>
-<pre><code class="language-rust no_run noplayground">type T = Int | String;</code></pre>
-<p>Using this <code>T</code>,
-<code>Int</code> values and <code>String</code> values can be same type values.
-This is convenient to construct an array of <code>Int</code> or <code>String</code> (i.e. <code>Array&lt;T&gt;</code>).</p>
+<h2 id="composite-types-1"><a class="header" href="#composite-types-1">Composite Types</a></h2>
+<p>If <code>S -&gt; T</code>,</p>
+<ul>
+<li><code>Array&lt;S&gt; -&gt; Array&lt;T&gt;</code></li>
+<li><code>Option&lt;S&gt; -&gt; Option&lt;T&gt;</code></li>
+</ul>
+<p>Tuples of the same length are casted for each element.</p>
+<pre><code class="language-rust">let xs: Array&lt;Float&gt; = [1, 2];
+let t: (Int, Float) = (1, 2);</code></pre>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="union-types"><a class="header" href="#union-types">Union Types</a></h1>
+<h2 id="type-statement"><a class="header" href="#type-statement"><code>type</code> Statement</a></h2>
+<p>Union types are declared with the <code>type</code> keyword.
+The variants are one or more types separated by <code>|</code>.</p>
+<pre><code class="language-rust">type T = Int | String;
+
+let xs: Array&lt;T&gt; = [T(1), T("one")];
+xs</code></pre>
+<pre><code class="language-json">[1, "one"]
+</code></pre>
+<p><code>T(1)</code> and <code>T("one")</code> have the same type <code>T</code>,
+so an array can contain both of them.</p>
 <p>You can represent more complicated types with <code>struct</code>.</p>
-<pre><code class="language-rust no_run noplayground">struct A { a: Nat }
+<pre><code class="language-rust">struct A { a: Nat }
 struct B { b: String }
 struct C { c: Array&lt;String&gt; }
 type T = A | B | C;</code></pre>
-<h3 id="note"><a class="header" href="#note">NOTE</a></h3>
-<p>Union Types is like union-sets, and <strong>not</strong> Sum Types (or disjoint union).
-For example,</p>
-<pre><code class="language-rust no_run noplayground">type T = Int | Int;</code></pre>
-<p>this equals to just <code>Int</code> exactly,
-because nobody distinguish left <code>Int</code> from right one.</p>
-<h3 id="note-1"><a class="header" href="#note-1">NOTE</a></h3>
-<p>Union Types define subtypes.
-In primitive, cumin defines the following subtype system:</p>
-<pre><code>Nat &lt;: Int &lt;: Float
-</code></pre>
-<p>and induces the following implicit type-cast:</p>
-<pre><code>Nat -&gt; Int -&gt; Float
-</code></pre>
-<p>And, when <code>type T = A | B;</code>,</p>
-<pre><code>A &lt;: T,
-B &lt;: T
-</code></pre>
-<p>holds on.
-So, you can cast <code>A -&gt; T</code> and <code>B -&gt; T</code>, but we don't cast them implicitly.
-In next section, we will show how to cast them.</p>
 <h2 id="casting-for-union-types"><a class="header" href="#casting-for-union-types">Casting for Union Types</a></h2>
-<p>The names of union types can be <strong>casting functions</strong> (or injection).</p>
-<pre><code class="language-rust no_run noplayground">type T = Int | String;
-
-let x: Int = 2;
-let t = T(x);  // Int -&gt; T
-
-let s = T("hello");  // String -&gt; T</code></pre>
-<pre><code class="language-rust no_run noplayground">struct A { a: Nat }
-struct B { b: String }
-struct C { c: Array&lt;String&gt; }
-type T = A | B | C;
+<p>The name of a union type is a <strong>casting function</strong> (or injection).</p>
+<pre><code class="language-rust"><span class="boring">struct A { a: Nat }
+</span><span class="boring">struct B { b: String }
+</span><span class="boring">struct C { c: Array&lt;String&gt; }
+</span>type T = A | B | C;
 
 let t = T(A(1));  // A -&gt; T
 let u = T(C { c = [] });  // C -&gt; T</code></pre>
-<p>If you mind of the mount of parenthesis, we prepared a syntax-sugar.</p>
+<p>Values are not casted to union types implicitly.</p>
+<pre><code class="language-rust">type T = Int | String;
+let x: T = 1;  // Error: No ways to cast Nat(1) =&gt; UserTyping("T")</code></pre>
+<p>If a value can be casted to two or more variants, the first one is used.</p>
 <h2 id="composite-applying-syntax"><a class="header" href="#composite-applying-syntax">Composite Applying Syntax</a></h2>
-<p><code>A.B(x)</code> will be <code>A(B(x))</code>.
-<code>A.B{x = y}</code> will be <code>A(B{x=y})</code>.</p>
-<pre><code class="language-rust no_run noplayground">struct A { a: Nat }
-struct B { b: String }
-struct C { c: Array&lt;String&gt; }
-type T = A | B | C;
+<p>There is a syntax sugar to reduce parentheses.</p>
+<p><code>A.B(x)</code> is <code>A(B(x))</code>, and <code>A.B{x = y}</code> is <code>A(B{x = y})</code>.</p>
+<pre><code class="language-rust"><span class="boring">struct A { a: Nat }
+</span><span class="boring">struct B { b: String }
+</span><span class="boring">struct C { c: Array&lt;String&gt; }
+</span>type T = A | B | C;
 
 let t = T.A(1);  // T(A(1))
 let u = T.C{c=[]};  // T(C { c = [] })</code></pre>
-<p>Yay!</p>
-<div style="break-before: page; page-break-before: always;"></div><h1 id="as-cast"><a class="header" href="#as-cast">as-cast</a></h1>
-<p>With <code>as</code> keyword, Values are casted to another types.</p>
-<pre><code class="language-rust no_run noplayground">// Inter Number Types
-let x = 1.0 as Int; // Float -&gt; Int
-let y = 2 as Float; // Nat -&gt; Float
+<h2 id="recursive-types"><a class="header" href="#recursive-types">Recursive Types</a></h2>
+<p>Union types can refer to structs which refer to the union type.</p>
+<pre><code class="language-rust">type List = Node | Nil;
+struct Node { data: Any, next: List }
+struct Nil {}
 
-// Stringify
-let x = 1.0 as String; // "1.0"
-let y = -2 as String; // "-2"
-
-// Parse String
-let x = "1.0" as Float; // 1.0
-let y = "-2" as Int; // -2</code></pre>
-<p><strong>NOTE</strong>:
-Type casting is a coercion procedure.
-It sometimes occurs runtime errors.</p>
-<div style="break-before: page; page-break-before: always;"></div><h1 id="blocks"><a class="header" href="#blocks">blocks</a></h1>
-<p><code>{}</code> makes a new scope block.
-In blocks, you can write whole cumin data.</p>
-<pre><code>&lt;block&gt; ::= `{` &lt;statements&gt; &lt;expression&gt; `}`
-&lt;statements&gt; ::= &lt;statement&gt; | &lt;statement&gt; &lt;statements&gt;
+List.Node(1, List.Node(2, List.Nil()))</code></pre>
+<pre><code class="language-json">{"data": 1, "next": {"data": 2, "next": {}}}
 </code></pre>
-<p>For example, following code is a valid cumin data.</p>
-<pre><code class="language-rust no_run noplayground">let x = 1;
+<h2 id="note"><a class="header" href="#note">NOTE</a></h2>
+<p>Union types are like unions of sets, and <strong>not</strong> sum types (or disjoint unions).
+For example, <code>type T = Int | Int;</code> has the same values as <code>Int</code>,
+because nobody can distinguish the left <code>Int</code> from the right one.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="as-cast"><a class="header" href="#as-cast">as-cast</a></h1>
+<p>The <code>as</code> keyword converts a value to another type.</p>
+<pre><code class="language-rust">{{
+    // Between numbers
+    a = 1.9 as Int,  // Float -&gt; Int
+    b = 2 as Float,  // Nat -&gt; Float
+
+    // Number to String
+    c = 1.5 as String,
+    d = -2 as String,
+
+    // String to others
+    e = "1.5" as Float,
+    f = "-2" as Int,
+    g = "true" as Bool,
+}}</code></pre>
+<pre><code class="language-json">{"a": 1, "b": 2, "c": "1.5", "d": "-2", "e": 1.5, "f": -2, "g": true}
+</code></pre>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>From</th><th>To</th><th></th></tr>
+</thead>
+<tbody>
+<tr><td><code>Nat</code></td><td><code>Int</code>, <code>Float</code>, <code>String</code></td><td></td></tr>
+<tr><td><code>Int</code></td><td><code>Nat</code>, <code>Float</code>, <code>String</code></td><td>It is an error to convert negative numbers to <code>Nat</code></td></tr>
+<tr><td><code>Float</code></td><td><code>Nat</code>, <code>Int</code>, <code>String</code></td><td>Digits after the period are discarded</td></tr>
+<tr><td><code>String</code></td><td><code>Nat</code>, <code>Int</code>, <code>Float</code>, <code>Bool</code></td><td>It is an error if the string does not represent the value</td></tr>
+</tbody>
+</table>
+</div>
+<p>All <a href="#natural-cast">natural casts</a> are also available.</p>
+<p>Whether the conversion succeeds depends on the value.</p>
+<pre><code class="language-rust">"abc" as Int  // Error: Cannot convert "abc" to Int: invalid digit found in string</code></pre>
+<pre><code class="language-rust">-1 as Nat  // Error: No ways to cast Int(-1) =&gt; Nat</code></pre>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="blocks"><a class="header" href="#blocks">blocks</a></h1>
+<p><code>{}</code> makes a new scope.
+In a block, you can write whole cumin data.</p>
+<pre><code>&lt;block&gt; ::= `{` &lt;statements&gt; &lt;expression&gt; `}`
+&lt;statements&gt; ::= &lt;empty&gt; | &lt;statement&gt; &lt;statements&gt;
+</code></pre>
+<p>For example, the following code is valid cumin data.</p>
+<pre><code class="language-rust">let x = 1;
 x + 1</code></pre>
 <p>So, you can write</p>
-<pre><code class="language-rust no_run noplayground">let z = {
+<pre><code class="language-rust">let z = {
     let x = 1;
     x + 1
 };
 z</code></pre>
-<p>Here, <code>z</code> has Value <code>2</code>, and the <code>x</code> is invisible from outer.
-This notation can make private variables.</p>
-<div style="break-before: page; page-break-before: always;"></div><h1 id="operators"><a class="header" href="#operators">operators</a></h1>
+<pre><code class="language-json">2
+</code></pre>
+<p>Here, <code>z</code> is <code>2</code>, and <code>x</code> is invisible from the outside.
+Blocks are useful to make private variables, and to write long <a href="#function">functions</a>.</p>
+<pre><code class="language-rust">fn distance2(x1: Int, y1: Int, x2: Int, y2: Int) = {
+    let dx = x1 - x2;
+    let dy = y1 - y2;
+    dx * dx + dy * dy
+};
+
+distance2(0, 0, 3, 4)</code></pre>
+<pre><code class="language-json">25
+</code></pre>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="operators"><a class="header" href="#operators">operators</a></h1>
 <h2 id="number-operators"><a class="header" href="#number-operators">Number Operators</a></h2>
-<div class="table-wrapper"><table><thead><tr><th style="text-align: center">Name</th><th style="text-align: center">cumin</th><th style="text-align: center">Example</th><th style="text-align: center">Math</th></tr></thead><tbody>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th style="text-align: center">Name</th><th style="text-align: center">cumin</th><th style="text-align: center">Example</th><th style="text-align: center">Math</th></tr>
+</thead>
+<tbody>
 <tr><td style="text-align: center">Addition</td><td style="text-align: center"><code>+</code></td><td style="text-align: center"><code>x + y</code></td><td style="text-align: center">\( x+y \)</td></tr>
 <tr><td style="text-align: center">Subtract</td><td style="text-align: center"><code>-</code></td><td style="text-align: center"><code>x - y</code></td><td style="text-align: center">\( x-y \)</td></tr>
 <tr><td style="text-align: center">Minus</td><td style="text-align: center"><code>-</code></td><td style="text-align: center"><code>-x</code></td><td style="text-align: center">\( -x \)</td></tr>
@@ -692,97 +900,217 @@ This notation can make private variables.</p>
 <tr><td style="text-align: center">Division</td><td style="text-align: center"><code>/</code></td><td style="text-align: center"><code>x / y</code></td><td style="text-align: center">\( x/y \)</td></tr>
 <tr><td style="text-align: center">Modulo</td><td style="text-align: center"><code>%</code></td><td style="text-align: center"><code>x % y</code></td><td style="text-align: center">\( x \bmod y \)</td></tr>
 <tr><td style="text-align: center">Power</td><td style="text-align: center"><code>**</code></td><td style="text-align: center"><code>x ** y</code></td><td style="text-align: center">\( x^y \)</td></tr>
-<tr><td style="text-align: center">Priority</td><td style="text-align: center"><code>()</code></td><td style="text-align: center"><code>(x + y) * z</code></td><td style="text-align: center">\( (x+y)\times z \)</td></tr>
-</tbody></table>
+</tbody>
+</table>
 </div>
-<p>There are three types for Numbers:
-<code>Nat</code>, <code>Int</code> and <code>Float</code>.
-The operations do implicit type casting.
-For example, the result of <code>Nat + Float</code> has <code>Float</code>.
-It is one-way <code>Nat -&gt; Int -&gt; Float</code>.</p>
+<p>There are three types for numbers: <code>Nat</code>, <code>Int</code> and <code>Float</code>.
+If the types are different, both are <a href="#natural-cast">casted</a> to the wider one.
+For example, <code>Nat + Float</code> is <code>Float</code>.</p>
+<ul>
+<li><code>Nat - Nat</code> is <code>Int</code> if the result is negative.</li>
+<li>The division of integers discards the remainder; <code>7 / 2</code> is <code>3</code>, and <code>7 / 2.0</code> is <code>3.5</code>.</li>
+<li><code>Nat</code> and <code>Int</code> to the power of a negative integer is <code>Float</code>; <code>2 ** -1</code> is <code>0.5</code>.</li>
+<li>Overflow and division by zero of <code>Nat</code> and <code>Int</code> are errors.</li>
+<li>It is an error if the final result contains infinity or NaN, because JSON cannot represent them.</li>
+</ul>
+<h2 id="string-operators"><a class="header" href="#string-operators">String Operators</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Name</th><th>cumin</th><th>Example</th></tr>
+</thead>
+<tbody>
+<tr><td>Concat</td><td><code>+</code></td><td><code>"a" + "b"</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>To join a number, convert it by <a href="#as-cast"><code>as</code></a>: <code>"port:" + 80 as String</code>.</p>
 <h2 id="bool-operators"><a class="header" href="#bool-operators">Bool Operators</a></h2>
-<div class="table-wrapper"><table><thead><tr><th style="text-align: center">Name</th><th style="text-align: center">cumin</th><th style="text-align: center">Example</th><th style="text-align: center">Math</th></tr></thead><tbody>
-<tr><td style="text-align: center">And</td><td style="text-align: center"><code>and</code></td><td style="text-align: center"><code>x and y</code></td><td style="text-align: center">\( a \land b \)</td></tr>
-<tr><td style="text-align: center">Or</td><td style="text-align: center"><code>or</code></td><td style="text-align: center"><code>x or y</code></td><td style="text-align: center">\( a \lor b \)</td></tr>
-<tr><td style="text-align: center">Xor</td><td style="text-align: center"><code>xor</code></td><td style="text-align: center"><code>x xor y</code></td><td style="text-align: center">\( a \oplus b \)</td></tr>
-<tr><td style="text-align: center">Not</td><td style="text-align: center"><code>not</code></td><td style="text-align: center"><code>not x</code></td><td style="text-align: center">\( \lnot a \)</td></tr>
-</tbody></table>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th style="text-align: center">Name</th><th style="text-align: center">cumin</th><th style="text-align: center">Example</th><th style="text-align: center">Math</th></tr>
+</thead>
+<tbody>
+<tr><td style="text-align: center">And</td><td style="text-align: center"><code>and</code></td><td style="text-align: center"><code>x and y</code></td><td style="text-align: center">\( x \land y \)</td></tr>
+<tr><td style="text-align: center">Or</td><td style="text-align: center"><code>or</code></td><td style="text-align: center"><code>x or y</code></td><td style="text-align: center">\( x \lor y \)</td></tr>
+<tr><td style="text-align: center">Xor</td><td style="text-align: center"><code>xor</code></td><td style="text-align: center"><code>x xor y</code></td><td style="text-align: center">\( x \oplus y \)</td></tr>
+<tr><td style="text-align: center">Not</td><td style="text-align: center"><code>not</code></td><td style="text-align: center"><code>not x</code></td><td style="text-align: center">\( \lnot x \)</td></tr>
+</tbody>
+</table>
 </div>
+<p>Both sides are always evaluated. To avoid that, use <a href="#if"><code>if</code></a>.</p>
 <h2 id="equality"><a class="header" href="#equality">Equality</a></h2>
-<div class="table-wrapper"><table><thead><tr><th>Name</th><th>cumin</th><th>Example</th><th>Math</th></tr></thead><tbody>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Name</th><th>cumin</th><th>Example</th><th>Math</th></tr>
+</thead>
+<tbody>
 <tr><td>Equal</td><td><code>==</code></td><td><code>1 == 2</code> <code>[1,2] == [1,2]</code></td><td>\( x = y \)</td></tr>
 <tr><td>Inequal</td><td><code>!=</code></td><td><code>1 != 2</code> <code>[1,2] != [1,2]</code></td><td>\( x \ne y \)</td></tr>
-</tbody></table>
+</tbody>
+</table>
 </div>
-<p>All objects containing your custom struct values can be compared with <code>==</code> and <code>!=</code>.</p>
-<h2 id="orderity-of-numbers"><a class="header" href="#orderity-of-numbers">Orderity of Numbers</a></h2>
-<div class="table-wrapper"><table><thead><tr><th>Name</th><th>cumin</th><th>Example</th><th>Math</th></tr></thead><tbody>
+<p>All values, including those of structs, can be compared with <code>==</code> and <code>!=</code>.
+It is an error to compare values of different types.</p>
+<h2 id="order-of-numbers"><a class="header" href="#order-of-numbers">Order of Numbers</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Name</th><th>cumin</th><th>Example</th><th>Math</th></tr>
+</thead>
+<tbody>
 <tr><td>LessThan</td><td><code>&lt;</code></td><td><code>x &lt; y</code></td><td>\( x &lt; y \)</td></tr>
 <tr><td>LessEqual</td><td><code>&lt;=</code></td><td><code>x &lt;= y</code></td><td>\( x \leq y \)</td></tr>
 <tr><td>GreaterThan</td><td><code>&gt;</code></td><td><code>x &gt; y</code></td><td>\( x &gt; y \)</td></tr>
 <tr><td>GreaterEqual</td><td><code>&gt;=</code></td><td><code>x &gt;= y</code></td><td>\( x \geq y \)</td></tr>
-</tbody></table>
+</tbody>
+</table>
 </div>
 <p>Only numbers can be compared.</p>
 <h2 id="array-operators"><a class="header" href="#array-operators">Array Operators</a></h2>
-<div class="table-wrapper"><table><thead><tr><th>Name</th><th>cumin</th><th>Example</th><th>Math</th></tr></thead><tbody>
-<tr><td>Concat</td><td><code>++</code></td><td><code>[1] ++ [2, 3]</code></td><td></td></tr>
-</tbody></table>
-</div><div style="break-before: page; page-break-before: always;"></div><h1 id="modules"><a class="header" href="#modules">Modules</a></h1>
-<h2 id="module-file"><a class="header" href="#module-file">Module file</a></h2>
-<p>Module files must contain only statements.</p>
-<pre><code>&lt;module&gt; ::= &lt;statements&gt;
-&lt;statements&gt; ::= &lt;statement&gt; | &lt;statement&gt; &lt;statements&gt;
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Name</th><th>cumin</th><th>Example</th></tr>
+</thead>
+<tbody>
+<tr><td>Concat</td><td><code>++</code></td><td><code>[1] ++ [2, 3]</code></td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="precedence"><a class="header" href="#precedence">Precedence</a></h2>
+<p>From the highest to the lowest:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Operators</th><th></th></tr>
+</thead>
+<tbody>
+<tr><td><code>x.y</code> <code>xs[i]</code></td><td></td></tr>
+<tr><td><code>x as T</code></td><td></td></tr>
+<tr><td><code>*</code> <code>/</code> <code>%</code> <code>**</code></td><td>from left to right</td></tr>
+<tr><td><code>+</code> <code>-</code> <code>++</code> <code>and</code> <code>or</code> <code>xor</code></td><td>from left to right</td></tr>
+<tr><td><code>==</code> <code>!=</code> <code>&lt;</code> <code>&lt;=</code> <code>&gt;</code> <code>&gt;=</code></td><td>cannot be chained</td></tr>
+</tbody>
+</table>
+</div>
+<p><code>-x</code> is applied before <code>*</code>, <code>/</code> and <code>%</code>, but after <code>**</code>.
+<code>-2</code> is a literal, so <code>-2 ** 2</code> is <code>4</code>, while <code>-x ** 2</code> is <code>-4</code> when <code>x</code> is <code>2</code>.</p>
+<p><code>not x</code> is applied before <code>and</code>, <code>or</code> and comparisons.</p>
+<p>This is different from many languages. When in doubt, use parentheses.</p>
+<pre><code class="language-rust">{{
+    a = 2 ** 3 ** 2,               // (2 ** 3) ** 2
+    b = true or false and false,   // (true or false) and false
+    c = (1 &lt; 2) and (2 &lt; 3),       // These parentheses are required
+    d = not (1 == 2),              // These too
+}}</code></pre>
+<pre><code class="language-json">{"a": 64, "b": false, "c": true, "d": true}
 </code></pre>
-<h2 id="importing-modules"><a class="header" href="#importing-modules">Importing modules</a></h2>
-<pre><code class="language-rust no_run noplayground">use "./path/to/module.cumin";</code></pre>
-<p>The path will be read as</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="environment-variables"><a class="header" href="#environment-variables">Environment Variables</a></h1>
+<p><code>$X</code> or <code>${X}</code> is the value of the environment variable <code>X</code>.
+The type is always <code>String</code>.</p>
+<pre><code class="language-rust">$USER</code></pre>
+<pre><code class="language-json">"cympfh"
+</code></pre>
+<p>It is an error if the variable is not defined.
+<code>${X:-default}</code> gives a default value for that case.
+The default value is a string without quotations.</p>
+<pre><code class="language-rust">{{
+    host = ${CUMIN_HOST:-localhost},
+    port = ${CUMIN_PORT:-80} as Nat,
+}}</code></pre>
+<pre><code class="language-json">{"host": "localhost", "port": 80}
+</code></pre>
+<p>If you need another type, convert it by <a href="#as-cast"><code>as</code></a>.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="modules"><a class="header" href="#modules">Modules</a></h1>
+<h2 id="importing-modules"><a class="header" href="#importing-modules">Importing Modules</a></h2>
+<p><code>use</code> imports all names defined in another file.</p>
+<pre><code class="language-rust">use "./path/to/module.cumin";
+
+User("cympfh")</code></pre>
+<p>A module is a cumin file. If it has an expression at the end, the value is ignored.</p>
+<p>It is an error if the file is not found, or if it has an error.</p>
+<h2 id="paths"><a class="header" href="#paths">Paths</a></h2>
+<p>A relative path is searched from</p>
 <ol>
-<li>Absolute path</li>
-<li>Relative path from the current directory</li>
-<li>Relative path from the file</li>
+<li>the directory of the module, if <code>use</code> is in a module</li>
+<li>the current directory</li>
+<li>the directory of the file given to <code>cuminc</code></li>
 </ol>
-<div style="break-before: page; page-break-before: always;"></div><h1 id="tools"><a class="header" href="#tools">Tools</a></h1>
-<div style="break-before: page; page-break-before: always;"></div><h1 id="cuminc"><a class="header" href="#cuminc">cuminc</a></h1>
-<p><strong>cuminc</strong> is a compiler for cumin.</p>
+<p>and the first file found is used.</p>
+<p>Each file is loaded only once, so modules can import each other.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="tools"><a class="header" href="#tools">Tools</a></h1>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="cuminc"><a class="header" href="#cuminc">cuminc</a></h1>
+<p><strong>cuminc</strong> is the compiler for cumin.</p>
 <h2 id="installation"><a class="header" href="#installation">Installation</a></h2>
-<p>To build from source code, <strong>cargo</strong> is required.
-It is recommended to use <a href="https://www.rust-lang.org/tools/install">rustup</a> to install cargo.</p>
+<h3 id="binaries"><a class="header" href="#binaries">Binaries</a></h3>
+<p>Download the binary for your platform from <a href="https://github.com/cympfh/cumin/releases">GitHub Releases</a>.
+There are ones for Linux (x86_64), macOS (arm64 and x86_64) and Windows (x86_64).</p>
 <h3 id="from-cratesio"><a class="header" href="#from-cratesio">From crates.io</a></h3>
+<p><strong>cargo</strong> is required.
+It is recommended to use <a href="https://www.rust-lang.org/tools/install">rustup</a> to install cargo.</p>
 <pre><code class="language-bash">$ cargo install cumin
 </code></pre>
-<h3 id="from-github"><a class="header" href="#from-github">From Github</a></h3>
-<pre><code class="language-bash">$ git clone git@github.com:cympfh/cumin.git
+<h3 id="from-github"><a class="header" href="#from-github">From GitHub</a></h3>
+<pre><code class="language-bash">$ git clone https://github.com/cympfh/cumin
+$ cd cumin
 $ make install
 $ export PATH=$PATH:$HOME/.cargo/bin/
 $ which cuminc
 </code></pre>
 <h2 id="usage"><a class="header" href="#usage">Usage</a></h2>
-<p><strong>cuminc</strong> compiles cumin data into other data format, JSON by default.</p>
+<p><strong>cuminc</strong> compiles cumin data into JSON or YAML. The default is JSON.</p>
 <pre><code class="language-bash">$ cuminc &lt;file.cumin&gt;
 $ cat &lt;file.cumin&gt; | cuminc
 </code></pre>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Option</th><th></th></tr>
+</thead>
+<tbody>
+<tr><td><code>-T</code>, <code>--type</code></td><td>Output format: <code>json</code> or <code>yaml</code></td></tr>
+<tr><td><code>-h</code>, <code>--help</code></td><td>Print help</td></tr>
+<tr><td><code>-V</code>, <code>--version</code></td><td>Print version</td></tr>
+</tbody>
+</table>
+</div>
 <h3 id="example"><a class="header" href="#example">Example</a></h3>
 <pre><code class="language-bash">$ echo '{{three = 1 + 2}}' | cuminc
 {"three":3}
 </code></pre>
 <pre><code class="language-bash">$ echo '{{three = 1 + 2}}' | cuminc -T yaml
----
 three: 3
 </code></pre>
-<div style="break-before: page; page-break-before: always;"></div><h1 id="cumin-py"><a class="header" href="#cumin-py">cumin-py</a></h1>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="cumin-py"><a class="header" href="#cumin-py">cumin-py</a></h1>
 <p><strong>cumin-py</strong> is a Python binding for cumin.</p>
-<h2 id="installation-1"><a class="header" href="#installation-1">Installation</a></h2>
-<p>Firstly <strong>cargo</strong> is required.</p>
-<h3 id="from-pypi"><a class="header" href="#from-pypi">From PyPI</a></h3>
-<pre><code class="language-bash">pip install cumin-py
+<p><strong>NOTE</strong>:
+The latest version of cumin-py is 0.0.5, released in 2021.
+It does not support the newer features in this document, such as <code>if</code>.
+To use them from Python, run <a href="#cuminc">cuminc</a> and load the JSON.</p>
+<pre><code class="language-python">import json
+import subprocess
+
+data = json.loads(subprocess.check_output(["cuminc", "./data.cumin"]))
 </code></pre>
-<h3 id="from-github-1"><a class="header" href="#from-github-1">From Github</a></h3>
-<pre><code class="language-bash">$ git clone git@github.com:cympfh/cumin-py.git
+<h2 id="installation-1"><a class="header" href="#installation-1">Installation</a></h2>
+<p><strong>cargo</strong> is required.</p>
+<h3 id="from-pypi"><a class="header" href="#from-pypi">From PyPI</a></h3>
+<pre><code class="language-bash">$ pip install cumin-py
+</code></pre>
+<h3 id="from-github-1"><a class="header" href="#from-github-1">From GitHub</a></h3>
+<pre><code class="language-bash">$ git clone https://github.com/cympfh/cumin-py
+$ cd cumin-py
 $ pip install .
 </code></pre>
 <h2 id="usage-1"><a class="header" href="#usage-1">Usage</a></h2>
-<p>From Python code,</p>
 <pre><code class="language-python">import cumin
 
 data = cumin.loads("{{three = 1 + 2}}")
@@ -809,22 +1137,11 @@ data = cumin.load("./data.cumin")
 
         </div>
 
-        <!-- Livereload script (if served using the cli tool) -->
-        <script>
-            const wsProtocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
-            const wsAddress = wsProtocol + "//" + location.host + "/" + "__livereload";
-            const socket = new WebSocket(wsAddress);
-            socket.onmessage = function (event) {
-                if (event.data === "reload") {
-                    socket.close();
-                    location.reload();
-                }
-            };
-
-            window.onbeforeunload = function() {
-                socket.close();
-            }
-        </script>
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
 
 
 
@@ -833,13 +1150,13 @@ data = cumin.load("./data.cumin")
         </script>
 
 
-        <script src="elasticlunr.min.js"></script>
-        <script src="mark.min.js"></script>
-        <script src="searcher.js"></script>
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-c2a407aa.js"></script>
 
-        <script src="clipboard.min.js"></script>
-        <script src="highlight.js"></script>
-        <script src="book.js"></script>
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-a0b12cfe.js"></script>
 
         <!-- Custom JS scripts -->
 
@@ -850,6 +1167,7 @@ data = cumin.load("./data.cumin")
             });
         });
         </script>
+
 
     </div>
     </body>

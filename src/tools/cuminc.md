@@ -1,22 +1,28 @@
 # cuminc
 
-**cuminc** is a compiler for cumin.
+**cuminc** is the compiler for cumin.
 
 ## Installation
 
-To build from source code, **cargo** is required.
-It is recommended to use [rustup](https://www.rust-lang.org/tools/install) to install cargo.
+### Binaries
+
+Download the binary for your platform from [GitHub Releases](https://github.com/cympfh/cumin/releases).
+There are ones for Linux (x86_64), macOS (arm64 and x86_64) and Windows (x86_64).
 
 ### From crates.io
+
+**cargo** is required.
+It is recommended to use [rustup](https://www.rust-lang.org/tools/install) to install cargo.
 
 ```bash
 $ cargo install cumin
 ```
 
-### From Github
+### From GitHub
 
 ```bash
-$ git clone git@github.com:cympfh/cumin.git
+$ git clone https://github.com/cympfh/cumin
+$ cd cumin
 $ make install
 $ export PATH=$PATH:$HOME/.cargo/bin/
 $ which cuminc
@@ -24,12 +30,18 @@ $ which cuminc
 
 ## Usage
 
-**cuminc** compiles cumin data into other data format, JSON by default.
+**cuminc** compiles cumin data into JSON or YAML. The default is JSON.
 
 ```bash
 $ cuminc <file.cumin>
 $ cat <file.cumin> | cuminc
 ```
+
+| Option | |
+|--------|-|
+| `-T`, `--type` | Output format: `json` or `yaml` |
+| `-h`, `--help` | Print help |
+| `-V`, `--version` | Print version |
 
 ### Example
 
@@ -40,6 +52,5 @@ $ echo '{{three = 1 + 2}}' | cuminc
 
 ```bash
 $ echo '{{three = 1 + 2}}' | cuminc -T yaml
----
 three: 3
 ```
