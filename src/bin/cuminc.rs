@@ -1,8 +1,10 @@
+use std::fs::read_to_string;
+use std::io::Read;
 use std::path::Path;
 
 #[macro_use]
 extern crate anyhow;
-use anyhow::Result;
+use anyhow::{Context, Result};
 
 extern crate structopt;
 use structopt::StructOpt;
@@ -22,27 +24,19 @@ struct Opt {
     input_cumin: String,
 }
 
-fn cat(file_name: &String) -> String {
-    use std::fs::File;
-    use std::io::BufReader;
-    use std::io::{self, Read};
-
-    let mut content = String::new();
+fn cat(file_name: &str) -> Result<String> {
     if file_name == "-" {
-        let stdin = io::stdin();
-        let mut handle = stdin.lock();
-        handle.read_to_string(&mut content).unwrap();
+        let mut content = String::new();
+        std::io::stdin().read_to_string(&mut content)?;
+        Ok(content)
     } else {
-        let file = File::open(&file_name).unwrap();
-        let mut buf_reader = BufReader::new(file);
-        buf_reader.read_to_string(&mut content).unwrap();
+        read_to_string(file_name).with_context(|| format!("Cannot read File {:?}", file_name))
     }
-    content
 }
 
 fn main() -> Result<()> {
     let opt = Opt::from_args();
-    let content = cat(&opt.input_cumin);
+    let content = cat(&opt.input_cumin)?;
     if let Ok((rest, cumin)) = cumin(content.as_str()) {
         if !rest.is_empty() {
             eprintln!("Parsing Stop with `{}`", rest);

@@ -2,15 +2,15 @@ use crate::parser::typing::*;
 use crate::parser::value::Value;
 use anyhow::Result;
 
-pub fn concat(args: &Vec<Value>) -> Result<Value> {
+pub fn concat(args: &[Value]) -> Result<Value> {
     let mut r = vec![];
     let mut t = Typing::Any;
     for arr in args {
         match arr {
             Value::Array(typ, xs) => {
-                if let Some(unified) = Typing::unify(&t, &typ) {
+                if let Some(unified) = Typing::unify(&t, typ) {
                     t = unified;
-                    r.extend(xs.iter().cloned())
+                    r.extend(xs)
                 } else {
                     bail!("Cannot concat Array of {:?} and Array of {:?}", &t, &typ)
                 }
@@ -18,6 +18,11 @@ pub fn concat(args: &Vec<Value>) -> Result<Value> {
             _ => bail!("Cannot concat {:?}, because this is not array", arr),
         }
     }
+    // Elements of `Array<Any>`, such as anonymous structs, may have no cast to `t`.
+    let r = r
+        .into_iter()
+        .map(|x| x.cast(&t).unwrap_or_else(|_| x.clone()))
+        .collect();
     Ok(Value::Array(t, r))
 }
 

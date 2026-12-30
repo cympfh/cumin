@@ -1,9 +1,9 @@
 use nom::{
     branch::alt,
     bytes::complete::{is_not, tag, take_while, take_while1},
-    combinator::{eof, opt},
-    multi::many0,
-    sequence::tuple,
+    combinator::{eof, not, opt, recognize},
+    multi::{many0, separated_list0},
+    sequence::{delimited, pair, terminated, tuple},
     IResult,
 };
 
@@ -23,19 +23,49 @@ pub fn commentable_spaces(input: &str) -> IResult<&str, ()> {
     Ok((input, ()))
 }
 
+fn is_identifier_head(c: char) -> bool {
+    c.is_alphabetic() || c == '_' || c == '#' || c == '@'
+}
+
+fn is_identifier_tail(c: char) -> bool {
+    c.is_alphanumeric() || is_identifier_head(c)
+}
+
 pub fn identifier(input: &str) -> IResult<&str, String> {
-    fn head(c: char) -> bool {
-        c.is_alphabetic() || c == '_' || c == '#' || c == '@'
-    }
-    fn tail(c: char) -> bool {
-        c.is_alphanumeric() || head(c)
-    }
-    let (input, s) = take_while1(head)(input)?;
-    let (input, t) = take_while(tail)(input)?;
-    let mut name = String::new();
-    name.push_str(s);
-    name.push_str(t);
-    Ok((input, name))
+    let (input, name) = recognize(pair(
+        take_while1(is_identifier_head),
+        take_while(is_identifier_tail),
+    ))(input)?;
+    Ok((input, name.to_string()))
+}
+
+/// `word` itself, not the beginning of a longer identifier.
+pub fn keyword<'a>(word: &'static str) -> impl FnMut(&'a str) -> IResult<&'a str, &'a str> {
+    terminated(tag(word), not(take_while1(is_identifier_tail)))
+}
+
+/// `parser`, then any spaces and comments.
+pub fn lexeme<'a, O>(
+    parser: impl FnMut(&'a str) -> IResult<&'a str, O>,
+) -> impl FnMut(&'a str) -> IResult<&'a str, O> {
+    terminated(parser, commentable_spaces)
+}
+
+pub fn symbol<'a>(s: &'static str) -> impl FnMut(&'a str) -> IResult<&'a str, &'a str> {
+    lexeme(tag(s))
+}
+
+/// `<open> <item>, ... [,] <close>`. `item` must consume the spaces after itself.
+pub fn comma_list<'a, O>(
+    open: &'static str,
+    item: impl FnMut(&'a str) -> IResult<&'a str, O>,
+    close: &'static str,
+) -> impl FnMut(&'a str) -> IResult<&'a str, Vec<O>> {
+    delimited(
+        symbol(open),
+        terminated(separated_list0(symbol(","), item), opt(symbol(","))),
+        tag(close),
+    )
 }
 
 #[cfg(test)]

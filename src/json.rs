@@ -19,8 +19,8 @@ impl JSON {
             Nat(x) => format!("{}", x),
             Int(x) => format!("{}", x),
             Float(x) => format!("{}", x),
-            Bool(x) => format!("{:?}", x),
-            Str(x) => format!("{:?}", x),
+            Bool(x) => format!("{}", x),
+            Str(x) => serde_json::Value::from(x.as_str()).to_string(),
             Array(xs) => format!(
                 "[{}]",
                 xs.iter()
@@ -38,6 +38,16 @@ impl JSON {
             Null => "null".to_string(),
         }
     }
+    /// JSON has neither infinity nor NaN.
+    pub fn has_non_finite(&self) -> bool {
+        use JSON::*;
+        match self {
+            Float(x) => !x.is_finite(),
+            Array(xs) => xs.iter().any(JSON::has_non_finite),
+            Dict(d) => d.iter().any(|(_, val)| val.has_non_finite()),
+            _ => false,
+        }
+    }
     pub fn from_cumin(val: Value) -> Self {
         use JSON::*;
         match val {
@@ -48,27 +58,15 @@ impl JSON {
             Value::Bool(x) => Bool(x),
             Value::Str(x) => Str(x),
             Value::Env(v, _) => panic!("Env {} is unresolved", v),
-            Value::Dict(_name, items) => {
-                let items: Vec<(String, JSON)> = items
+            Value::Dict(_name, items) => Dict(
+                items
                     .iter()
-                    .map(|(key, val)| (key.to_string(), JSON::from_cumin((*val).clone())))
-                    .collect();
-                Dict(items)
-            }
+                    .map(|(key, val)| (key.clone(), JSON::from_cumin(val.clone())))
+                    .collect(),
+            ),
             Value::EnumVariant(_, t) => Str(t),
-            Value::Array(_typ, elements) => {
-                let elements = elements
-                    .iter()
-                    .map(|e| JSON::from_cumin((*e).clone()))
-                    .collect();
-                Array(elements)
-            }
-            Value::Tuple(elements) => {
-                let elements = elements
-                    .iter()
-                    .map(|e| JSON::from_cumin((*e).clone()))
-                    .collect();
-                Array(elements)
+            Value::Array(_, elements) | Value::Tuple(elements) => {
+                Array(elements.into_iter().map(JSON::from_cumin).collect())
             }
             Value::Optional(_typ, val) => match *val {
                 Some(x) => JSON::from_cumin(x),

@@ -3,49 +3,155 @@ use crate::json::*;
 use crate::parser;
 use crate::parser::{cumin::Cumin, entries::*, expr::*, statement::*, typing::*, value::*};
 use crate::{assert_args_eq, assert_args_leq, bail_type_error};
-use anyhow::Result;
+use anyhow::{Context, Result};
 use std::collections::{HashMap, HashSet};
+use std::convert::TryFrom;
 use std::env;
+use std::fmt;
 use std::fs::read_to_string;
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
 use Statement::*;
 
 pub fn eval(cumin: Cumin, cd: Option<String>) -> Result<JSON> {
-    let mut env = Environ::new(cd);
-    let val = eval_cumin(&mut env, &cumin)?;
-    Ok(JSON::from_cumin(val))
+    eval_in(Environ::new(cd), &cumin)
 }
 
-fn find(path: String, env: &Environ) -> Option<String> {
+pub fn eval_in(mut env: Environ, cumin: &Cumin) -> Result<JSON> {
+    let json = JSON::from_cumin(eval_cumin(&mut env, cumin)?);
+    if json.has_non_finite() {
+        bail!("The result contains infinity or NaN, which JSON cannot represent.");
+    }
+    Ok(json)
+}
+
+/// Looks for a module from the importing module, the working directory, and the input file.
+fn find(path: &str, env: &Environ) -> Option<PathBuf> {
+    let from_module = env.module_dir.as_ref().map(|dir| dir.join(path));
+    let from_input = env.cd.as_ref().map(|dir| Path::new(dir).join(path));
+    from_module
+        .into_iter()
+        .chain(Some(PathBuf::from(path)))
+        .chain(from_input)
+        .find(|f| f.is_file())
+}
+
+fn import(env: &mut Environ, path: &str) -> Result<()> {
     if env.wasm {
-        return None;
+        eprintln!("Cannot import {:?} on wasm", path);
+        return Ok(());
     }
-    let f = Path::new(&path);
-    if f.is_file() {
-        return Some(path);
+    let path = find(path, env).ok_or_else(|| anyhow!("Cannot find File {:?}", path))?;
+    // A file has many paths; without this, circular imports by `../` never end.
+    let canonical = path
+        .canonicalize()
+        .with_context(|| format!("Cannot read File {:?}", path))?;
+    if !env.loaded_modules.insert(canonical) {
+        return Ok(());
     }
-    if f.is_relative() {
-        if let Some(dir) = &env.cd {
-            let f = Path::new(&dir).join(f);
-            if f.is_file() {
-                return Some(String::from(f.to_str().unwrap()));
-            }
+    let content = read_to_string(&path).with_context(|| format!("Cannot read File {:?}", path))?;
+    match parser::cumin::cumin(&content) {
+        Ok(("", cumin)) => {
+            let module_dir = path.parent().map(Path::to_path_buf);
+            let importer_dir = std::mem::replace(&mut env.module_dir, module_dir);
+            let result = eval_cumin(env, &cumin);
+            env.module_dir = importer_dir;
+            result.with_context(|| format!("Error in loading {:?}", path))?;
+            Ok(())
         }
+        Ok((rest, _)) => bail!("Error in loading {:?}: Parsing stopped at `{}`", path, rest),
+        Err(err) => bail!("Error in loading {:?}: {:?}", path, err),
     }
-    None
 }
 
-pub fn eval_cumin(mut env: &mut Environ, cumin: &Cumin) -> Result<Value> {
-    // Hoisting types
-    for stmt in cumin.0.iter() {
+fn find_duplicated<'a>(names: impl Iterator<Item = &'a String>) -> Option<&'a String> {
+    let mut used = HashSet::new();
+    names.into_iter().find(|name| !used.insert(*name))
+}
+
+/// Evaluates the default values of fields
+fn eval_fields(env: &Environ, sname: &str, fields: &[Param]) -> Result<Vec<Param>> {
+    if let Some(name) = find_duplicated(fields.iter().map(|field| &field.0)) {
+        bail!("Duplicated Key `{}` in struct `{}`", name, sname);
+    }
+    fields
+        .iter()
+        .map(|(name, typ, default)| match default {
+            Some(e) => {
+                let val = eval_expr(env, e)?;
+                let (typ, val) = match typ {
+                    Typing::Infer => (val.type_of(), val),
+                    _ => (typ.clone(), val.cast(typ)?),
+                };
+                Ok((name.clone(), typ, Some(Expr::Val(val))))
+            }
+            None => {
+                let typ = match typ {
+                    Typing::Infer => Typing::Any,
+                    _ => typ.clone(),
+                };
+                Ok((name.clone(), typ, None))
+            }
+        })
+        .collect()
+}
+
+/// The struct was used before its default values are evaluated.
+#[derive(Debug)]
+struct PendingStruct(String);
+
+impl fmt::Display for PendingStruct {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "Circular default values of struct `{}`", self.0)
+    }
+}
+
+impl std::error::Error for PendingStruct {}
+
+/// Defines structs. Their default values may use each other regardless of the order.
+fn define_structs(env: &mut Environ, stmts: &[Statement]) -> Result<()> {
+    let mut pending = vec![];
+    for stmt in stmts {
+        if let Struct(name, fields) = stmt {
+            // The last definition wins
+            pending.retain(|(other, _)| *other != name);
+            pending.push((name, fields));
+            env.structs.insert(name.clone(), None);
+        }
+    }
+    // Retry the structs which used pending ones, as long as others get ready
+    while !pending.is_empty() {
+        let mut rest = vec![];
+        let mut circular = None;
+        for &(name, fields) in &pending {
+            match eval_fields(env, name, fields) {
+                Ok(fields) => {
+                    env.structs.insert(name.clone(), Some(fields));
+                }
+                Err(err) if err.is::<PendingStruct>() => {
+                    rest.push((name, fields));
+                    circular = Some(err);
+                }
+                Err(err) => return Err(err),
+            }
+        }
+        match circular {
+            Some(err) if rest.len() == pending.len() => return Err(err),
+            _ => pending = rest,
+        }
+    }
+    Ok(())
+}
+
+pub fn eval_cumin(env: &mut Environ, cumin: &Cumin) -> Result<Value> {
+    let Cumin(stmts, body) = cumin;
+
+    // Hoisting types and enums
+    for stmt in stmts {
         match stmt {
-            // Hoisting types
             Type(name, types) => {
-                let _ = env
-                    .types
-                    .insert(name.to_string(), types.iter().cloned().collect());
+                env.types.insert(name.clone(), types.clone());
             }
-            // Hoisting enums
             Enum(name, variants) => {
                 env.enums.insert(name.clone(), variants.clone());
             }
@@ -53,469 +159,342 @@ pub fn eval_cumin(mut env: &mut Environ, cumin: &Cumin) -> Result<Value> {
         }
     }
 
-    // Hoisting struct
-    for stmt in cumin.0.iter() {
-        match stmt {
-            Struct(sname, fields) => {
-                // key duplication check
-                {
-                    let mut used = HashSet::new();
-                    for (name, _, _) in fields.iter() {
-                        if used.contains(&name) {
-                            bail!("Duplicated Key `{}` in struct `{}`", name, sname);
-                        }
-                        used.insert(name);
-                    }
-                }
-                let mut simplified_fields = vec![];
-                for (name, typ, default) in fields.iter() {
-                    let simplified = match default {
-                        Some(e) => {
-                            let val = eval_expr(&mut env, &e)?.cast(&typ)?;
-                            (name.to_string(), val.type_of(), Some(Expr::Val(val)))
-                        }
-                        None => (name.to_string(), typ.clone(), None),
-                    };
-                    simplified_fields.push(simplified);
-                }
-                env.structs.insert(sname.clone(), simplified_fields);
-            }
-            _ => (),
-        }
-    }
-
-    // Hoisting enums
-    for stmt in cumin.0.iter() {
-        match stmt {
-            Enum(name, variants) => {
-                env.enums.insert(name.clone(), variants.clone());
-            }
-            _ => (),
-        }
-    }
+    // Hoisting structs, whose default values may use types and enums
+    define_structs(env, stmts)?;
 
     // Evaluating let, functions, load-modules
-    for stmt in cumin.0.iter() {
+    for stmt in stmts {
         match stmt {
-            Fun(name, args, body) => {
-                env.funs
-                    .insert(name.clone(), (env.clone(), args.to_vec(), body.clone()));
+            Fun(name, params, body) => {
+                let fun = Function {
+                    env: env.clone(),
+                    params: params.clone(),
+                    body: body.clone(),
+                };
+                env.funs.insert(name.clone(), Rc::new(fun));
             }
-            Import(path) => match find(path.to_string(), &env) {
-                Some(path) => {
-                    if env.loaded_modules.contains(&path) {
-                        continue;
-                    }
-                    env.loaded_modules.insert(path.to_string());
-
-                    let path = Path::new(&path);
-                    match read_to_string(&path) {
-                        Ok(content) => match parser::cumin::cumin(&content) {
-                            Ok((_, cumin)) => {
-                                let _ = eval_cumin(&mut env, &cumin)?;
-                            }
-                            err => {
-                                eprintln!("Error in loading {:?}", path);
-                                eprintln!("{:?}", err)
-                            }
-                        },
-                        _err => {
-                            eprintln!("Cannot read File {:?}", path);
-                        }
-                    }
-                }
-                _err => {
-                    eprintln!("Cannot find File {:?}", path);
-                }
-            },
-            Let(id, typ, expr) => {
-                let val = eval_expr(&env, expr)?.cast(typ)?;
-                env.vars.insert(id.clone(), (typ.clone(), val));
+            Import(path) => import(env, path)?,
+            Let(name, typ, e) => {
+                let val = eval_expr(env, e)?.cast(typ)?;
+                env.vars.insert(name.clone(), val);
             }
-            _ => (),
+            Type(..) | Enum(..) | Struct(..) => (),
         }
     }
 
-    eval_expr(&env, &cumin.1)
+    eval_expr(env, body)
 }
 
 fn eval_expr(env: &Environ, expr: &Expr) -> Result<Value> {
     use Expr::*;
-    use Value::*;
+    let eval = |e: &Expr| eval_expr(env, e);
+    let eval_all = |es: &[Expr]| es.iter().map(eval).collect::<Result<Vec<Value>>>();
     match expr {
-        Val(value) => eval_value(&env, value),
+        Val(value) => eval_value(env, value),
         Var(v) => match env.vars.get(v) {
-            Some((_, val)) => Ok((*val).clone()),
+            Some(val) => Ok(val.clone()),
             None => bail!("Undefined variable `{}`.", v),
         },
-        Apply(fname, args, kwargs) => {
-            let values: Vec<Value> = args
-                .iter()
-                .map(|x| eval_expr(&env, &x))
-                .collect::<Result<_>>()?;
-            let kwvalues: HashMap<String, Value> = kwargs
-                .iter()
-                .map(|(name, x)| eval_expr(&env, &x).map(|val| (name.to_string(), val)))
-                .collect::<Result<_>>()?;
-            match fname.as_str() {
-                "Some" => {
-                    assert_args_eq!("Some", values.len(), 1);
-                    let val = values[0].clone();
-                    let typ = val.type_of();
-                    Ok(Optional(typ, Box::new(Some(val))))
+        Apply(name, args, kwargs) => {
+            let args = eval_all(args)?;
+            let mut kwvalues = HashMap::new();
+            for (key, e) in kwargs {
+                if kwvalues.insert(key.clone(), eval(e)?).is_some() {
+                    bail!("Duplicated Argument `{}` for `{}`", key, name);
                 }
-                "not" => {
-                    assert_args_eq!("not", values.len(), 1);
-                    let e = Not(Box::new(Val(values[0].clone())));
-                    eval_expr(&env, &e)
-                }
-                "concat" => builtins::concat(&values),
-                "reverse" => {
-                    assert_args_eq!("reverse", values.len(), 1);
-                    builtins::reverse(&values[0])
-                }
-                // Struct Apply
-                _ if env.structs.contains_key(fname) => {
-                    let fields = env.structs.get(fname).unwrap();
-                    assert_args_leq!(fname, values.len(), fields.len());
-                    let n = values.len();
-                    let mut items = vec![];
-                    for ((name, typ, _default), value) in fields[..n].iter().zip(values.iter()) {
-                        let val = value.cast(typ)?;
-                        items.push((name.to_string(), val.clone()));
-                    }
-                    for (name, typ, default) in fields[n..].iter() {
-                        if let Some(value) = kwvalues.get(name) {
-                            let val = value.cast(typ)?;
-                            items.push((name.to_string(), val.clone()));
-                        } else if let Some(e) = default {
-                            let value = eval_expr(&env, e)?;
-                            let val = value.cast(typ)?;
-                            items.push((name.to_string(), val.clone()));
-                        } else {
-                            bail!("Not supplied Field `{}` for Struct `{}`", name, fname);
-                        }
-                    }
-                    Ok(Dict(Some(fname.to_string()), Entries::new(items)))
-                }
-                // Type Apply
-                _ if env.types.contains_key(fname) => {
-                    assert_args_eq!(fname, values.len(), 1);
-                    let value = values[0].clone();
-                    let typ = values[0].type_of();
-                    // up-cast
-                    for variant_typ in env.types.get(fname).unwrap().iter() {
-                        if let Ok(val) = value.cast(variant_typ) {
-                            return Ok(Wrapped(
-                                Typing::UserTyping(fname.to_string()),
-                                Box::new(val),
-                            ));
-                        } else {
-                            continue;
-                        }
-                    }
-                    bail!("Cannot up-cast `{:?}` <: `{}`.", typ, fname.to_string());
-                }
-                // Function Apply
-                _ if env.funs.contains_key(fname) => {
-                    let (env_inner, args, body) = env.funs.get(fname).unwrap();
-                    assert_args_leq!(fname, values.len(), args.len());
-                    let mut env_inner = env_inner.clone();
-                    let n = values.len();
-                    for ((name, typ, _default), value) in args[..n].iter().zip(values.iter()) {
-                        let val = value.cast(typ)?;
-                        env_inner.vars.insert(name.to_string(), (typ.clone(), val));
-                    }
-                    for (name, typ, default) in args[n..].iter() {
-                        if let Some(val) = kwvalues.get(name) {
-                            let val = val.cast(typ)?;
-                            env_inner.vars.insert(name.to_string(), (typ.clone(), val));
-                        } else if let Some(e) = default {
-                            let val = eval_expr(&env, &e)?;
-                            let val = val.cast(typ)?;
-                            env_inner.vars.insert(name.to_string(), (typ.clone(), val));
-                        } else {
-                            bail!("Not supplied Arg `{}` for Function `{}`.", name, fname);
-                        }
-                    }
-                    eval_expr(&mut env_inner, body)
-                }
-                _ => bail!("Cannot resolve name `{}`.", fname),
             }
+            apply(env, name, args, kwvalues)
         }
         AnonymousStruct(items) => {
-            let mut values = vec![];
-            // key duplication check
-            {
-                let mut used = HashSet::new();
-                for (name, _, _) in items.iter() {
-                    if used.contains(&name) {
-                        bail!("Duplicated Key `{}` in an AnonymousStruct", name);
-                    }
-                    used.insert(name);
-                }
+            if let Some(name) = find_duplicated(items.iter().map(|item| &item.0)) {
+                bail!("Duplicated Key `{}` in an AnonymousStruct", name);
             }
-            for (name, typ, val) in items.iter() {
-                let val = eval_expr(&env, &val)?.cast(typ)?;
-                values.push((name.to_string(), val.clone()));
-            }
-            Ok(Dict(None, Entries::new(values)))
+            let values = items
+                .iter()
+                .map(|(name, typ, e)| Ok((name.clone(), eval(e)?.cast(typ)?)))
+                .collect::<Result<_>>()?;
+            Ok(Value::Dict(None, Entries::new(values)))
         }
-        Concat(x, y) => {
-            let a = eval_expr(&env, &x)?;
-            let b = eval_expr(&env, &y)?;
-            builtins::concat(&vec![a, b])
-        }
-        Add(x, y) => {
-            let a = eval_expr(&env, &x)?;
-            let b = eval_expr(&env, &y)?;
-            let ret = match (a, b) {
-                (Nat(x), Nat(y)) => Nat(x + y),
-                (Nat(x), Int(y)) => Int(x as i128 + y),
-                (Nat(x), Float(y)) => Float(x as f64 + y),
-                (Int(x), Nat(y)) => Int(x + y as i128),
-                (Int(x), Int(y)) => Int(x + y),
-                (Int(x), Float(y)) => Float(x as f64 + y),
-                (Float(x), Nat(y)) => Float(x + y as f64),
-                (Float(x), Int(y)) => Float(x + y as f64),
-                (Float(x), Float(y)) => Float(x + y),
-                (Str(x), Str(y)) => {
-                    let mut z = x;
-                    z.push_str(&y);
-                    Str(z)
-                }
-                (x, y) => bail_type_error!(compute x "+" y),
-            };
-            Ok(ret)
-        }
-        Sub(x, y) => {
-            let a = eval_expr(&env, &x)?;
-            let b = eval_expr(&env, &y)?;
-            let ret = match (a, b) {
-                (Nat(x), Nat(y)) => {
-                    if x >= y {
-                        Nat(x - y)
-                    } else {
-                        Int(x as i128 - y as i128)
-                    }
-                }
-                (Nat(x), Int(y)) => Int(x as i128 - y),
-                (Nat(x), Float(y)) => Float(x as f64 - y),
-                (Int(x), Nat(y)) => Int(x - y as i128),
-                (Int(x), Int(y)) => Int(x - y),
-                (Int(x), Float(y)) => Float(x as f64 - y),
-                (Float(x), Nat(y)) => Float(x - y as f64),
-                (Float(x), Int(y)) => Float(x - y as f64),
-                (Float(x), Float(y)) => Float(x - y),
-                (x, y) => bail_type_error!(compute x "-" y),
-            };
-            Ok(ret)
-        }
-        Mul(x, y) => {
-            let a = eval_expr(&env, &x)?;
-            let b = eval_expr(&env, &y)?;
-            let ret = match (a, b) {
-                (Nat(x), Nat(y)) => Nat(x * y),
-                (Nat(x), Int(y)) => Int(x as i128 * y),
-                (Nat(x), Float(y)) => Float(x as f64 * y),
-                (Int(x), Nat(y)) => Int(x * y as i128),
-                (Int(x), Int(y)) => Int(x * y),
-                (Int(x), Float(y)) => Float(x as f64 * y),
-                (Float(x), Nat(y)) => Float(x * y as f64),
-                (Float(x), Int(y)) => Float(x * y as f64),
-                (Float(x), Float(y)) => Float(x * y),
-                (x, y) => bail_type_error!(compute x "*" y),
-            };
-            Ok(ret)
-        }
-        Div(x, y) => {
-            let a = eval_expr(&env, &x)?;
-            let b = eval_expr(&env, &y)?;
-            let ret = match (a, b) {
-                (Nat(x), Nat(y)) => Nat(x / y),
-                (Nat(x), Int(y)) => Int(x as i128 / y),
-                (Nat(x), Float(y)) => Float(x as f64 / y),
-                (Int(x), Nat(y)) => Int(x / y as i128),
-                (Int(x), Int(y)) => Int(x / y),
-                (Int(x), Float(y)) => Float(x as f64 / y),
-                (Float(x), Nat(y)) => Float(x / y as f64),
-                (Float(x), Int(y)) => Float(x / y as f64),
-                (Float(x), Float(y)) => Float(x / y),
-                (x, y) => bail_type_error!(compute x "/" y),
-            };
-            Ok(ret)
-        }
-        Mod(x, y) => {
-            let a = eval_expr(&env, &x)?;
-            let b = eval_expr(&env, &y)?;
-            let ret = match (a, b) {
-                (Nat(x), Nat(y)) => Nat(x % y),
-                (Nat(x), Int(y)) => Int(x as i128 % y),
-                (Nat(x), Float(y)) => Float(x as f64 % y),
-                (Int(x), Nat(y)) => Int(x % y as i128),
-                (Int(x), Int(y)) => Int(x % y),
-                (Int(x), Float(y)) => Float(x as f64 % y),
-                (Float(x), Nat(y)) => Float(x % y as f64),
-                (Float(x), Int(y)) => Float(x % y as f64),
-                (Float(x), Float(y)) => Float(x % y),
-                (x, y) => bail_type_error!(compute x "%" y),
-            };
-            Ok(ret)
-        }
-        Pow(x, y) => {
-            let a = eval_expr(&env, &x)?;
-            let b = eval_expr(&env, &y)?;
-            let ret = match (a, b) {
-                (Nat(x), Nat(y)) => Nat(x.pow(y as u32)),
-                (Nat(x), Int(y)) => {
-                    if y >= 0 {
-                        Nat(x.pow(y as u32))
-                    } else {
-                        Float((x as f64).powi(y as i32))
-                    }
-                }
-                (Nat(x), Float(y)) => Float((x as f64).powf(y)),
-                (Int(x), Nat(y)) => Int(x.pow(y as u32)),
-                (Int(x), Int(y)) => {
-                    if y >= 0 {
-                        Int(x.pow(y as u32))
-                    } else {
-                        Float((x as f64).powi(y as i32))
-                    }
-                }
-                (Int(x), Float(y)) => Float((x as f64).powf(y)),
-                (Float(x), Nat(y)) => Float(x.powi(y as i32)),
-                (Float(x), Int(y)) => Float(x.powi(y as i32)),
-                (Float(x), Float(y)) => Float(x.powf(y)),
-                (x, y) => bail_type_error!(compute x "**" y),
-            };
-            Ok(ret)
-        }
-        Minus(x) => {
-            let a = eval_expr(&env, &x)?;
-            let ret = match a {
-                Nat(x) => Int(-(x as i128)),
-                Int(x) => Int(-x),
-                Float(x) => Float(-x),
-                x => bail_type_error!(compute "-" x),
-            };
-            Ok(ret)
-        }
-        And(x, y) => {
-            let a = eval_expr(&env, &x)?;
-            let b = eval_expr(&env, &y)?;
-            let ret = match (a, b) {
-                (Bool(x), Bool(y)) => Bool(x && y),
-                (x, y) => bail_type_error!(compute x "and" y),
-            };
-            Ok(ret)
-        }
-        Or(x, y) => {
-            let a = eval_expr(&env, &x)?;
-            let b = eval_expr(&env, &y)?;
-            let ret = match (a, b) {
-                (Bool(x), Bool(y)) => Bool(x || y),
-                (x, y) => bail_type_error!(compute x "or" y),
-            };
-            Ok(ret)
-        }
-        Xor(x, y) => {
-            let a = eval_expr(&env, &x)?;
-            let b = eval_expr(&env, &y)?;
-            let ret = match (a, b) {
-                (Bool(x), Bool(y)) => Bool(x ^ y),
-                (x, y) => bail_type_error!(compute x "xor" y),
-            };
-            Ok(ret)
-        }
-        Not(x) => {
-            let a = eval_expr(&env, &x)?;
-            let ret = match a {
-                Bool(x) => Bool(!x),
-                x => bail_type_error!(compute "not" x),
-            };
-            Ok(ret)
-        }
+        Concat(x, y) => builtins::concat(&[eval(x)?, eval(y)?]),
+        Add(x, y) => add(eval(x)?, eval(y)?),
+        Sub(x, y) => sub(eval(x)?, eval(y)?),
+        Mul(x, y) => arith(
+            "*",
+            eval(x)?,
+            eval(y)?,
+            u128::checked_mul,
+            i128::checked_mul,
+            |x, y| x * y,
+        ),
+        Div(x, y) => arith(
+            "/",
+            eval(x)?,
+            eval(y)?,
+            u128::checked_div,
+            i128::checked_div,
+            |x, y| x / y,
+        ),
+        Mod(x, y) => arith(
+            "%",
+            eval(x)?,
+            eval(y)?,
+            u128::checked_rem,
+            i128::checked_rem,
+            |x, y| x % y,
+        ),
+        Pow(x, y) => pow(eval(x)?, eval(y)?),
+        Minus(x) => match eval(x)? {
+            Value::Float(x) => Ok(Value::Float(-x)),
+            x @ Value::Nat(_) | x @ Value::Int(_) => match x.cast(&Typing::Int)? {
+                Value::Int(n) => checked("-", &Value::Nat(0), &x, n.checked_neg().map(Value::Int)),
+                _ => unreachable!(),
+            },
+            x => bail_type_error!(compute "-" x),
+        },
+        And(x, y) => logic("and", eval(x)?, eval(y)?, |x, y| x && y),
+        Or(x, y) => logic("or", eval(x)?, eval(y)?, |x, y| x || y),
+        Xor(x, y) => logic("xor", eval(x)?, eval(y)?, |x, y| x ^ y),
+        Not(x) => not(eval(x)?),
         Equal(x, y) => {
-            let a = eval_expr(&env, &x)?;
-            let b = eval_expr(&env, &y)?;
-            let s = a.type_of();
-            let t = b.type_of();
-            if let Some(ty) = Typing::unify(&s, &t) {
-                let a = a.cast(&ty)?;
-                let b = b.cast(&ty)?;
-                Ok(Bool(a == b))
-            } else {
-                bail!(
+            let (a, b) = (eval(x)?, eval(y)?);
+            match Typing::unify(&a.type_of(), &b.type_of()) {
+                Some(typ) => Ok(Value::Bool(a.cast(&typ)? == b.cast(&typ)?)),
+                None => bail!(
                     "Cannot compare different type values: {:?} and {:?}",
                     &a,
                     &b
-                );
+                ),
             }
         }
         Less(x, y) => {
-            let a = eval_expr(&env, &x)?;
-            let b = eval_expr(&env, &y)?;
-            let ret = match (a, b) {
-                (Nat(x), Nat(y)) => Bool(x < y),
-                (Nat(x), Int(y)) => Bool((x as i128) < y),
-                (Int(x), Nat(y)) => Bool(x < y as i128),
-                (Int(x), Int(y)) => Bool(x < y),
-                (Float(x), Float(y)) => Bool(x < y),
+            let ret = match promote(eval(x)?, eval(y)?)? {
+                (Value::Nat(x), Value::Nat(y)) => x < y,
+                (Value::Int(x), Value::Int(y)) => x < y,
+                (Value::Float(x), Value::Float(y)) => x < y,
                 (x, y) => bail_type_error!(compute x "<" y),
             };
-            Ok(ret)
+            Ok(Value::Bool(ret))
         }
         Arrayed(elements) => {
-            let elements: Vec<Value> = elements
-                .iter()
-                .map(|e| eval_expr(&env, &e))
-                .collect::<Result<_>>()?;
-            // type-unification
-            let mut element_type = Typing::Any;
-            for elem in elements.iter() {
-                if let Some(unified) = Typing::unify(&element_type, &elem.type_of()) {
-                    element_type = unified;
-                } else {
-                    bail!("Cannot infer type of Array({:?}); Hint: Array cannot contain values with different types.", &elements);
+            let elements = eval_all(elements)?;
+            let typ = elements.iter().try_fold(Typing::Any, |typ, elem| {
+                Typing::unify(&typ, &elem.type_of())
+            });
+            match typ {
+                Some(typ) => {
+                    let values = elements
+                        .iter()
+                        .map(|elem| elem.cast(&typ))
+                        .collect::<Result<_>>()?;
+                    Ok(Value::Array(typ, values))
                 }
+                None => bail!("Cannot infer type of Array({:?}); Hint: Array cannot contain values with different types.", &elements),
             }
-            let mut values = vec![];
-            for elem in elements.iter() {
-                let val = elem.cast(&element_type)?;
-                values.push(val);
-            }
-            Ok(Array(element_type, values))
         }
-        Expr::Tuple(elements) => {
-            let elements: Vec<Value> = elements
-                .iter()
-                .map(|e| eval_expr(&env, &e))
-                .collect::<Result<_>>()?;
-            Ok(Value::Tuple(elements))
+        Tuple(elements) => Ok(Value::Tuple(eval_all(elements)?)),
+        Blocked(inner) => eval_cumin(&mut env.clone(), inner),
+        AsCast(e, typ) => eval(e)?.coerce(typ),
+        Prop(e, prop) => match eval(e)? {
+            Value::Dict(name, entries) => match entries.iter().find(|(field, _)| field == prop) {
+                Some((_, val)) => Ok(val.clone()),
+                None => bail!(
+                    "Cannot find property {} in {:?}",
+                    prop,
+                    Value::Dict(name, entries)
+                ),
+            },
+            val => bail!("Cannot access properties in {:?}", val),
+        },
+    }
+}
+
+/// Application of a builtin function, a struct, a type or a function
+fn apply(
+    env: &Environ,
+    name: &str,
+    args: Vec<Value>,
+    kwargs: HashMap<String, Value>,
+) -> Result<Value> {
+    let no_kwargs = || match kwargs.keys().min() {
+        Some(key) => bail!("Unexpected Argument `{}` for `{}`", key, name),
+        None => Ok(()),
+    };
+    match name {
+        "Some" => {
+            no_kwargs()?;
+            assert_args_eq!(name, args.len(), 1);
+            let val = args[0].clone();
+            Ok(Value::Optional(val.type_of(), Box::new(Some(val))))
         }
-        Blocked(inner) => {
-            let mut env_inner: Environ = (*env).clone();
-            eval_cumin(&mut env_inner, &inner)
+        "not" => {
+            no_kwargs()?;
+            assert_args_eq!(name, args.len(), 1);
+            not(args[0].clone())
         }
-        AsCast(expr, typ) => {
-            let val = eval_expr(&env, &expr)?;
-            val.coerce(typ)
+        "concat" => {
+            no_kwargs()?;
+            builtins::concat(&args)
         }
-        Prop(expr, prop) => {
-            let val = eval_expr(&env, &expr)?;
-            match &val {
-                Dict(_, entries) => {
-                    for (field, inval) in entries.iter() {
-                        if field == prop {
-                            return Ok(inval.clone());
-                        }
-                    }
-                    bail!("Cannot find property {} in {:?}", prop, &val);
+        "reverse" => {
+            no_kwargs()?;
+            assert_args_eq!(name, args.len(), 1);
+            builtins::reverse(&args[0])
+        }
+        _ => {
+            if let Some(fields) = env.structs.get(name) {
+                let fields = fields
+                    .as_ref()
+                    .ok_or_else(|| PendingStruct(name.to_string()))?;
+                let values = bind_args(env, name, fields, args, kwargs)?;
+                Ok(Value::Dict(Some(name.to_string()), Entries::new(values)))
+            } else if let Some(variants) = env.types.get(name) {
+                no_kwargs()?;
+                assert_args_eq!(name, args.len(), 1);
+                match variants.iter().find_map(|typ| args[0].cast(typ).ok()) {
+                    Some(val) => Ok(Value::Wrapped(
+                        Typing::UserTyping(name.to_string()),
+                        Box::new(val),
+                    )),
+                    None => bail!("Cannot up-cast `{:?}` <: `{}`.", args[0].type_of(), name),
                 }
-                _ => bail!("Cannot access properties in {:?}", &val),
+            } else if let Some(fun) = env.funs.get(name) {
+                let values = bind_args(&fun.env, name, &fun.params, args, kwargs)?;
+                let mut env_inner = fun.env.clone();
+                env_inner.vars.extend(values);
+                eval_expr(&env_inner, &fun.body)
+            } else {
+                bail!("Cannot resolve name `{}`.", name)
             }
         }
+    }
+}
+
+/// Values of `params`, taken from `args`, `kwargs`, or the default values evaluated in `env`
+fn bind_args(
+    env: &Environ,
+    callee: &str,
+    params: &[Param],
+    args: Vec<Value>,
+    mut kwargs: HashMap<String, Value>,
+) -> Result<Vec<(String, Value)>> {
+    assert_args_leq!(callee, args.len(), params.len());
+    let mut args = args.into_iter();
+    let mut values = vec![];
+    for (name, typ, default) in params {
+        let val = if let Some(val) = args.next() {
+            val
+        } else if let Some(val) = kwargs.remove(name) {
+            val
+        } else if let Some(e) = default {
+            eval_expr(env, e)?
+        } else {
+            bail!("Not supplied Argument `{}` for `{}`", name, callee);
+        };
+        values.push((name.clone(), val.cast(typ)?));
+    }
+    if let Some(key) = kwargs.keys().min() {
+        bail!("Unexpected Argument `{}` for `{}`", key, callee);
+    }
+    Ok(values)
+}
+
+/// Casts two numbers to their common type. Other values are left as they are.
+fn promote(x: Value, y: Value) -> Result<(Value, Value)> {
+    match Typing::unify(&x.type_of(), &y.type_of()) {
+        Some(typ @ Typing::Int) | Some(typ @ Typing::Float) => Ok((x.cast(&typ)?, y.cast(&typ)?)),
+        _ => Ok((x, y)),
+    }
+}
+
+fn checked(op: &str, x: &Value, y: &Value, result: Option<Value>) -> Result<Value> {
+    result.ok_or_else(|| {
+        anyhow!(
+            "ArithmeticError: overflow or division by zero in {:?} `{}` {:?}.",
+            x,
+            op,
+            y
+        )
+    })
+}
+
+fn arith(
+    op: &str,
+    x: Value,
+    y: Value,
+    nat: fn(u128, u128) -> Option<u128>,
+    int: fn(i128, i128) -> Option<i128>,
+    float: fn(f64, f64) -> f64,
+) -> Result<Value> {
+    use Value::*;
+    let (x, y) = promote(x, y)?;
+    let ret = match (&x, &y) {
+        (Nat(x), Nat(y)) => nat(*x, *y).map(Nat),
+        (Int(x), Int(y)) => int(*x, *y).map(Int),
+        (Float(x), Float(y)) => Some(Float(float(*x, *y))),
+        _ => bail_type_error!(compute x op y),
+    };
+    checked(op, &x, &y, ret)
+}
+
+fn add(x: Value, y: Value) -> Result<Value> {
+    match (x, y) {
+        (Value::Str(x), Value::Str(y)) => Ok(Value::Str(x + &y)),
+        (x, y) => arith("+", x, y, u128::checked_add, i128::checked_add, |x, y| {
+            x + y
+        }),
+    }
+}
+
+fn sub(x: Value, y: Value) -> Result<Value> {
+    match (&x, &y) {
+        // Nat - Nat can be negative
+        (Value::Nat(a), Value::Nat(b)) if a < b => {
+            let ret = i128::try_from(b - a).ok().map(|d| Value::Int(-d));
+            checked("-", &x, &y, ret)
+        }
+        _ => arith("-", x, y, u128::checked_sub, i128::checked_sub, |x, y| {
+            x - y
+        }),
+    }
+}
+
+fn pow(x: Value, y: Value) -> Result<Value> {
+    use Value::*;
+    let powi = |x: f64, y: i128| match i32::try_from(y) {
+        Ok(y) => x.powi(y),
+        Err(_) => x.powf(y as f64),
+    };
+    let exponent = match &y {
+        Nat(n) => u32::try_from(*n).ok(),
+        Int(n) => u32::try_from(*n).ok(),
+        _ => None,
+    };
+    let ret = match (&x, &y) {
+        (Float(a), Nat(b)) => Some(Float(powi(*a, i128::try_from(*b).unwrap_or(i128::MAX)))),
+        (Float(a), Int(b)) => Some(Float(powi(*a, *b))),
+        (Float(a), Float(b)) => Some(Float(a.powf(*b))),
+        (Nat(a), Int(b)) if *b < 0 => Some(Float(powi(*a as f64, *b))),
+        (Int(a), Int(b)) if *b < 0 => Some(Float(powi(*a as f64, *b))),
+        (Nat(a), Float(b)) => Some(Float((*a as f64).powf(*b))),
+        (Int(a), Float(b)) => Some(Float((*a as f64).powf(*b))),
+        (Nat(a), Nat(_)) | (Nat(a), Int(_)) => exponent.and_then(|n| a.checked_pow(n)).map(Nat),
+        (Int(a), Nat(_)) | (Int(a), Int(_)) => exponent.and_then(|n| a.checked_pow(n)).map(Int),
+        _ => bail_type_error!(compute x "**" y),
+    };
+    checked("**", &x, &y, ret)
+}
+
+fn logic(op: &str, x: Value, y: Value, f: fn(bool, bool) -> bool) -> Result<Value> {
+    match (x, y) {
+        (Value::Bool(x), Value::Bool(y)) => Ok(Value::Bool(f(x, y))),
+        (x, y) => bail_type_error!(compute x op y),
+    }
+}
+
+fn not(x: Value) -> Result<Value> {
+    match x {
+        Value::Bool(x) => Ok(Value::Bool(!x)),
+        x => bail_type_error!(compute "not" x),
     }
 }
 
@@ -543,44 +522,43 @@ fn eval_value(env: &Environ, value: &Value) -> Result<Value> {
     }
 }
 
-#[derive(Clone)]
+/// A function with the environment where it was defined
+struct Function {
+    env: Environ,
+    params: Vec<Param>,
+    body: Expr,
+}
+
+#[derive(Clone, Default)]
 pub struct Environ {
     cd: Option<String>,
+    // Directory of the module being loaded, `None` in the input file
+    module_dir: Option<PathBuf>,
     wasm: bool,
     types: HashMap<String, Vec<Typing>>,
-    structs: HashMap<String, Vec<(String, Typing, Option<Expr>)>>,
+    // `None` until the default values are evaluated
+    structs: HashMap<String, Option<Vec<Param>>>,
     enums: HashMap<String, Vec<String>>,
-    vars: HashMap<String, (Typing, Value)>,
+    vars: HashMap<String, Value>,
     env_vars: HashMap<String, String>,
-    loaded_modules: HashSet<String>,
-    funs: HashMap<String, (Environ, Vec<(String, Typing, Option<Expr>)>, Expr)>,
+    // Canonical paths
+    loaded_modules: HashSet<PathBuf>,
+    // `Rc`, because functions are cloned into the environments of all later functions
+    funs: HashMap<String, Rc<Function>>,
 }
 
 impl Environ {
     pub fn new(cd: Option<String>) -> Self {
         Self {
             cd,
-            wasm: false,
-            types: HashMap::new(),
-            structs: HashMap::new(),
-            enums: HashMap::new(),
             env_vars: env::vars().collect(),
-            vars: HashMap::new(),
-            loaded_modules: HashSet::new(),
-            funs: HashMap::new(),
+            ..Self::default()
         }
     }
     pub fn wasm() -> Self {
         Self {
-            cd: None,
             wasm: true,
-            types: HashMap::new(),
-            structs: HashMap::new(),
-            enums: HashMap::new(),
-            env_vars: HashMap::new(),
-            vars: HashMap::new(),
-            loaded_modules: HashSet::new(),
-            funs: HashMap::new(),
+            ..Self::default()
         }
     }
 }

@@ -1,0 +1,4 @@
+/// This file is a broken Module, and used by `import_broken.cumin`
+
+let a = 1;
+let b = = 2;

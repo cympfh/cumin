@@ -5,13 +5,17 @@ use anyhow::Result;
 use nom::combinator;
 use nom::{
     branch::alt,
-    bytes::complete::{escaped_transform, is_not, tag},
+    bytes::complete::{escaped_transform, is_not, tag, take_while},
     character::complete::{char, one_of},
-    combinator::{map, opt, recognize},
+    combinator::{map, map_res, opt, recognize},
     multi::{many0, many1},
-    sequence::{delimited, pair, terminated, tuple},
+    sequence::{delimited, pair, preceded, terminated, tuple},
     IResult,
 };
+use std::convert::TryFrom;
+use std::fmt::Display;
+use std::num::ParseIntError;
+use std::str::FromStr;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Value {
@@ -50,34 +54,31 @@ impl Value {
         }
     }
 
+    /// Implicit and safe conversion
     pub fn cast(&self, typ: &Typing) -> Result<Value> {
         use Value::*;
         let ret = match (self, typ) {
             (_, Typing::Any) => self.clone(),
             (val, typ) if &val.type_of() == typ => self.clone(),
-            (Nat(x), Typing::Int) => Int((*x) as i128),
+            (Nat(x), Typing::Int) if i128::try_from(*x).is_ok() => Int(*x as i128),
             (Nat(x), Typing::Float) => Float((*x) as f64),
             (Int(x), Typing::Float) => Float((*x) as f64),
             (Array(s, elems), Typing::Array(t)) => {
                 if let Some(typ) = Typing::unify(s, t) {
-                    let elems: Vec<Value> = elems
-                        .iter()
-                        .map(|val| val.cast(&typ))
-                        .collect::<Result<_>>()?;
                     let elems = elems
                         .iter()
-                        .map(|val| val.cast(&t))
+                        .map(|val| val.cast(&typ)?.cast(t))
                         .collect::<Result<_>>()?;
                     Array(typ, elems)
                 } else {
                     bail!("Cannot unify Array<{:?}> and Array<{:?}>", &s, &t);
                 }
             }
-            (Tuple(elems), Typing::Tuple(types)) => {
+            (Tuple(elems), Typing::Tuple(types)) if elems.len() == types.len() => {
                 let elems = elems
                     .iter()
                     .zip(types.iter())
-                    .map(|(val, ty)| val.cast(&ty))
+                    .map(|(val, ty)| val.cast(ty))
                     .collect::<Result<Vec<Value>>>()?;
                 Tuple(elems)
             }
@@ -85,8 +86,7 @@ impl Value {
                 if let Some(typ) = Typing::unify(s, t) {
                     match &**val {
                         Some(x) => {
-                            let val = x.cast(&typ)?;
-                            let val = val.cast(&t)?;
+                            let val = x.cast(&typ)?.cast(t)?;
                             Optional(typ, Box::new(Some(val)))
                         }
                         None => Optional(typ, Box::new(None)),
@@ -95,34 +95,37 @@ impl Value {
                     bail!("Cannot unify Option<{:?}> and Option<{:?}>", &s, &t);
                 }
             }
-            (Dict(dict_name, _), Typing::UserTyping(type_name))
-                if &Some(type_name.to_string()) == dict_name =>
-            {
-                self.clone()
-            }
-            (EnumVariant(enum_name, _), Typing::UserTyping(type_name))
-                if enum_name == type_name =>
-            {
-                self.clone()
-            }
             _ => bail!("No ways to cast {:?} => {:?}", self, typ),
         };
         Ok(ret)
     }
+    /// Explicit conversion by `as`
     pub fn coerce(&self, typ: &Typing) -> Result<Value> {
         use Value::*;
+        fn parse<T: FromStr>(s: &str, typ: &Typing) -> Result<T>
+        where
+            T::Err: Display,
+        {
+            s.parse()
+                .map_err(|err| anyhow!("Cannot convert {:?} to {:?}: {}", s, typ, err))
+        }
         let ret = match (self, typ) {
-            (Nat(x), Typing::String) => Str(format!("{}", x)),
-            (Int(x), Typing::Nat) => Nat((*x) as u128),
-            (Int(x), Typing::String) => Str(format!("{}", x)),
-            (Float(x), Typing::Nat) => Nat((*x) as u128),
-            (Float(x), Typing::Int) => Int((*x) as i128),
-            (Float(x), Typing::String) => Str(format!("{}", x)),
-            (Str(x), Typing::Nat) => Nat(x.parse::<u128>().unwrap()),
-            (Str(x), Typing::Int) => Int(x.parse::<i128>().unwrap()),
-            (Str(x), Typing::Float) => Float(x.parse::<f64>().unwrap()),
-            (Str(x), Typing::Bool) if x.as_str() == "true" => Bool(true),
-            (Str(x), Typing::Bool) if x.as_str() == "false" => Bool(false),
+            (Nat(x), Typing::String) => Str(x.to_string()),
+            (Int(x), Typing::String) => Str(x.to_string()),
+            (Float(x), Typing::String) => Str(x.to_string()),
+            // Out-of-range numbers fall through to `cast`, which fails.
+            (Int(x), Typing::Nat) if *x >= 0 => Nat(*x as u128),
+            (Float(x), Typing::Nat) if (0.0..2f64.powi(128)).contains(&x.trunc()) => {
+                Nat(*x as u128)
+            }
+            (Float(x), Typing::Int) if (-(2f64.powi(127))..2f64.powi(127)).contains(&x.trunc()) => {
+                Int(*x as i128)
+            }
+            (Str(x), Typing::Nat) => Nat(parse(x, typ)?),
+            (Str(x), Typing::Int) => Int(parse(x, typ)?),
+            (Str(x), Typing::Float) => Float(parse(x, typ)?),
+            (Str(x), Typing::Bool) if x == "true" => Bool(true),
+            (Str(x), Typing::Bool) if x == "false" => Bool(false),
             _ => self.cast(typ)?,
         };
         Ok(ret)
@@ -131,9 +134,12 @@ impl Value {
 
 pub fn value(input: &str) -> IResult<&str, Value> {
     let const_values = alt((
-        combinator::value(Value::Optional(Typing::Any, Box::new(None)), tag("None")),
-        combinator::value(Value::Bool(true), tag("true")),
-        combinator::value(Value::Bool(false), tag("false")),
+        combinator::value(
+            Value::Optional(Typing::Any, Box::new(None)),
+            keyword("None"),
+        ),
+        combinator::value(Value::Bool(true), keyword("true")),
+        combinator::value(Value::Bool(false), keyword("false")),
     ));
 
     fn decimal(input: &str) -> IResult<&str, &str> {
@@ -145,20 +151,20 @@ pub fn value(input: &str) -> IResult<&str, Value> {
             recognize(tuple((opt(char('-')), char('.'), decimal))),
             recognize(tuple((opt(char('-')), decimal, char('.'), decimal))),
         )),
-        |num_str: &str| {
-            let num: String = num_str.chars().filter(|&c| c != '_').collect();
-            let x: f64 = num.parse().unwrap();
-            Value::Float(x)
-        },
+        |num_str: &str| Value::Float(num_str.replace('_', "").parse().unwrap()),
     );
 
-    let num_value = map(pair(opt(tag("-")), decimal), |(sign, num): (_, &str)| {
-        let num: String = num.chars().filter(|&c| c != '_').collect();
-        match sign {
-            None => Value::Nat(num.parse::<u128>().unwrap()),
-            _ => Value::Int(-num.parse::<i128>().unwrap()),
-        }
-    });
+    let num_value = map_res(
+        recognize(pair(opt(char('-')), decimal)),
+        |num: &str| -> Result<Value, ParseIntError> {
+            let num = num.replace('_', "");
+            if num.starts_with('-') {
+                num.parse().map(Value::Int)
+            } else {
+                num.parse().map(Value::Nat)
+            }
+        },
+    );
 
     let str_value = alt((
         combinator::value(Value::Str(String::new()), tag("\"\"")),
@@ -188,21 +194,22 @@ pub fn value(input: &str) -> IResult<&str, Value> {
     });
 
     let env_value = {
-        let default_value = map(tuple((tag(":-"), is_not("}"))), |(_, val): (_, &str)| {
-            val.to_string()
-        });
+        let default_value = map(
+            preceded(tag(":-"), take_while(|c| c != '}')),
+            |val: &str| val.to_string(),
+        );
         alt((
             map(
-                tuple((tag("${"), identifier, opt(default_value), tag("}"))),
-                |(_, name, default, _)| Value::Env(name, default),
+                delimited(tag("${"), pair(identifier, opt(default_value)), tag("}")),
+                |(name, default)| Value::Env(name, default),
             ),
-            map(tuple((tag("$"), identifier)), |(_, name)| {
+            map(preceded(tag("$"), identifier), |name| {
                 Value::Env(name, None)
             }),
         ))
     };
 
-    let null_value = map(tag("Null"), |_| Value::Null);
+    let null_value = combinator::value(Value::Null, keyword("Null"));
 
     alt((
         const_values,

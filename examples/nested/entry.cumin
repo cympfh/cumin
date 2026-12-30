@@ -1,0 +1,6 @@
+/// This file is a Module, and used by `import_nested.cumin`
+
+// This is `nested/module.cumin`, not `../module.cumin`.
+use "./module.cumin";
+
+fn Entry(value: Nested = Nested(default_name)) = {{ value = value }};

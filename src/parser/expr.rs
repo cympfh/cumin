@@ -6,10 +6,9 @@ use crate::parser::value::*;
 use nom::{
     branch::alt,
     bytes::complete::tag,
-    character::complete::space1,
-    combinator::{map, opt, peek},
-    multi::{fold_many0, many1, separated_list0, separated_list1},
-    sequence::{delimited, preceded, terminated, tuple},
+    combinator::{self, map, opt},
+    multi::{fold_many0, many0, separated_list1},
+    sequence::{delimited, pair, preceded, terminated, tuple},
     IResult,
 };
 
@@ -40,277 +39,164 @@ pub enum Expr {
     Prop(Box<Expr>, String),
 }
 
-// <EXPR> ::= <AS>
-// <LOGIC> ::= <AB> {==, !=, <, >, <=, >=} <AB> | <AB>
-// <AB> ::= <TERM> {and,or,xor,+,-} <TERM> | <TERM>
-// <TERM> ::= <AS> {*,/,**} <AS> | <AS>
+// <EXPR> ::= <AB> {==, !=, <, >, <=, >=} <AB> | <AB>
+// <AB> ::= <AB> {and,or,xor,++,+,-} <TERM> | <TERM>
+// <TERM> ::= <TERM> {*,/,%,**} <AS> | <AS>
 // <AS> ::= <FACTOR> as <TYPE> | <FACTOR>
-// <FACTOR> ::= ( <EXPR> ) | -<TERM> | not <TERM>
+// <FACTOR> ::= ( <EXPR> ) | ( <EXPR> , ... ) | -<POW> | not <TERM>
 //            | f(x) | S{x=x} | { ... } | Z::X | {{ ... }}
 //            | [ <EXPR> ,... ]
 //            | <IDENTIFIER>.x
+// <POW> ::= <POW> ** <AS> | <AS>
+//
+// Every parser here consumes the spaces and comments after itself.
+// Alternatives must not parse the same <EXPR> twice; that takes exponential time for nested ones.
+
+type BinaryOp = fn(Box<Expr>, Box<Expr>) -> Expr;
+
+fn op<'a>(
+    token: impl FnMut(&'a str) -> IResult<&'a str, &'a str>,
+    f: BinaryOp,
+) -> impl FnMut(&'a str) -> IResult<&'a str, BinaryOp> {
+    combinator::value(f, lexeme(token))
+}
+
+/// `<operand> <operator> <operand> ...`, left associative
+fn infix<'a>(
+    mut operand: impl FnMut(&'a str) -> IResult<&'a str, Expr>,
+    operator: impl FnMut(&'a str) -> IResult<&'a str, BinaryOp>,
+    input: &'a str,
+) -> IResult<&'a str, Expr> {
+    let (input, first) = operand(input)?;
+    fold_many0(pair(operator, operand), first, |x, (f, y)| {
+        f(Box::new(x), Box::new(y))
+    })(input)
+}
 
 pub fn expr(input: &str) -> IResult<&str, Expr> {
-    terminated(logic_expr, commentable_spaces)(input)
+    logic_expr(input)
 }
 
 pub fn logic_expr(input: &str) -> IResult<&str, Expr> {
-    let compare = map(
-        tuple((
-            terminated(ab_expr, commentable_spaces),
-            terminated(
-                alt((
-                    tag("=="),
-                    tag("!="),
-                    tag("<="),
-                    tag(">="),
-                    tag("<"),
-                    tag(">"),
-                )),
-                commentable_spaces,
-            ),
-            terminated(ab_expr, commentable_spaces),
-        )),
-        |(x, op, y)| match op {
-            "==" => Expr::Equal(Box::new(x), Box::new(y)),
-            "!=" => Expr::Not(Box::new(Expr::Equal(Box::new(x), Box::new(y)))),
-            "<=" => Expr::Not(Box::new(Expr::Less(Box::new(y), Box::new(x)))),
-            ">=" => Expr::Not(Box::new(Expr::Less(Box::new(x), Box::new(y)))),
-            "<" => Expr::Less(Box::new(x), Box::new(y)),
-            ">" => Expr::Less(Box::new(y), Box::new(x)),
-            _ => panic!(),
-        },
-    );
-    alt((compare, ab_expr))(input)
+    let not = |e| Expr::Not(Box::new(e));
+    let operator = alt((
+        symbol("=="),
+        symbol("!="),
+        symbol("<="),
+        symbol(">="),
+        symbol("<"),
+        symbol(">"),
+    ));
+    let (input, x) = ab_expr(input)?;
+    let (input, compared) = opt(pair(operator, ab_expr))(input)?;
+    let e = match compared {
+        None => x,
+        Some((op, y)) => {
+            let (x, y) = (Box::new(x), Box::new(y));
+            match op {
+                "==" => Expr::Equal(x, y),
+                "!=" => not(Expr::Equal(x, y)),
+                "<=" => not(Expr::Less(y, x)),
+                ">=" => not(Expr::Less(x, y)),
+                "<" => Expr::Less(x, y),
+                _ => Expr::Less(y, x),
+            }
+        }
+    };
+    Ok((input, e))
 }
 
 fn ab_expr(input: &str) -> IResult<&str, Expr> {
-    let (input, x) = term(input)?;
-    let (input, _) = commentable_spaces(input)?;
-    fold_many0(
-        tuple((
-            terminated(
-                alt((
-                    tag("and"),
-                    tag("or"),
-                    tag("xor"),
-                    tag("++"),
-                    tag("+"),
-                    tag("-"),
-                )),
-                commentable_spaces,
-            ),
-            term,
-        )),
-        x,
-        |acc, (op, val)| match op {
-            "and" => Expr::And(Box::new(acc), Box::new(val)),
-            "or" => Expr::Or(Box::new(acc), Box::new(val)),
-            "xor" => Expr::Xor(Box::new(acc), Box::new(val)),
-            "++" => Expr::Concat(Box::new(acc), Box::new(val)),
-            "+" => Expr::Add(Box::new(acc), Box::new(val)),
-            "-" => Expr::Sub(Box::new(acc), Box::new(val)),
-            _ => panic!(),
-        },
-    )(input)
+    let operator = alt((
+        op(keyword("and"), Expr::And),
+        op(keyword("or"), Expr::Or),
+        op(keyword("xor"), Expr::Xor),
+        op(tag("++"), Expr::Concat),
+        op(tag("+"), Expr::Add),
+        op(tag("-"), Expr::Sub),
+    ));
+    infix(term, operator, input)
 }
 
 fn term(input: &str) -> IResult<&str, Expr> {
-    let (input, x) = as_expr(input)?;
-    let (input, _) = commentable_spaces(input)?;
-    fold_many0(
-        tuple((
-            terminated(
-                alt((tag("**"), tag("*"), tag("/"), tag("%"))),
-                commentable_spaces,
-            ),
-            as_expr,
-        )),
-        x,
-        |acc, (op, val)| match op {
-            "**" => Expr::Pow(Box::new(acc), Box::new(val)),
-            "*" => Expr::Mul(Box::new(acc), Box::new(val)),
-            "/" => Expr::Div(Box::new(acc), Box::new(val)),
-            "%" => Expr::Mod(Box::new(acc), Box::new(val)),
-            _ => panic!(),
-        },
-    )(input)
+    let operator = alt((
+        op(tag("**"), Expr::Pow),
+        op(tag("*"), Expr::Mul),
+        op(tag("/"), Expr::Div),
+        op(tag("%"), Expr::Mod),
+    ));
+    infix(as_expr, operator, input)
+}
+
+fn pow_expr(input: &str) -> IResult<&str, Expr> {
+    infix(as_expr, op(tag("**"), Expr::Pow), input)
 }
 
 fn as_expr(input: &str) -> IResult<&str, Expr> {
     // <expr> as <typing>
-    let as_expr = map(
-        tuple((
-            terminated(factor, commentable_spaces),
-            terminated(tag("as"), commentable_spaces),
-            typing,
-        )),
-        |(e, _, typ)| Expr::AsCast(Box::new(e), typ),
-    );
-    alt((as_expr, factor))(input)
+    let as_type = preceded(lexeme(keyword("as")), lexeme(typing));
+    map(pair(factor, opt(as_type)), |(e, typ)| match typ {
+        Some(typ) => Expr::AsCast(Box::new(e), typ),
+        None => e,
+    })(input)
 }
 
 fn factor(input: &str) -> IResult<&str, Expr> {
+    let minused = map(preceded(tag("-"), pow_expr), |e| Expr::Minus(Box::new(e)));
+    let notted = map(preceded(lexeme(keyword("not")), term), |e| {
+        Expr::Not(Box::new(e))
+    });
+
+    // ( <expr> )
+    // ( <expr> , ... )
     let parened = map(
-        tuple((
-            terminated(tag("("), commentable_spaces),
-            terminated(expr, commentable_spaces),
+        delimited(
+            symbol("("),
+            pair(separated_list1(symbol(","), expr), opt(symbol(","))),
             tag(")"),
-        )),
-        |(_, e, _)| e,
-    );
-    let minused = map(preceded(tag("-"), ab_expr), |e| Expr::Minus(Box::new(e)));
-    let notted = map(
-        preceded(
-            preceded(tag("not"), peek(alt((space1, tag("("))))),
-            preceded(spaces, term),
         ),
-        |e| Expr::Not(Box::new(e)),
-    );
-
-    // <identifier>.<identifier> ( <expr>, ..., <identifier> = <expr>, ... )
-    let apply_expr = {
-        let an_arg = || {
-            alt((
-                map(
-                    tuple((
-                        terminated(identifier, commentable_spaces),
-                        terminated(tag("="), commentable_spaces),
-                        expr,
-                    )),
-                    |(name, _, e)| (Some(name), e),
-                ),
-                map(expr, |e| (None, e)),
-            ))
-        };
-        let comma = || tuple((tag(","), commentable_spaces));
-        let args = || {
-            terminated(
-                terminated(separated_list0(comma(), an_arg()), opt(comma())),
-                commentable_spaces,
-            )
-        };
-
-        map(
-            tuple((
-                separated_list1(tag("."), identifier),
-                commentable_spaces,
-                alt((
-                    delimited(terminated(tag("("), commentable_spaces), args(), tag(")")),
-                    delimited(terminated(tag("{"), commentable_spaces), args(), tag("}")),
-                )),
-                commentable_spaces,
-            )),
-            |(fs, _, mixed_args, _)| {
-                let n = fs.len();
-                assert!(n > 0);
-                let mut args: Vec<Expr> = vec![];
-                let mut kwargs: Vec<(String, Expr)> = vec![];
-                for (name, val) in mixed_args {
-                    match name {
-                        None => {
-                            args.push(val);
-                        }
-                        Some(name) => {
-                            kwargs.push((name, val));
-                        }
-                    }
-                }
-                let mut e = Expr::Apply(fs[n - 1].to_string(), args, kwargs);
-                for i in (0..n - 1).rev() {
-                    e = Expr::Apply(fs[i].to_string(), vec![e], vec![]);
-                }
-                e
-            },
-        )
-    };
-
-    // <identifier>.<identifier>
-    let property_expr = map(
-        tuple((
-            identifier,
-            many1(map(
-                tuple((tag("."), commentable_spaces, identifier)),
-                |(_, _, prop)| prop,
-            )),
-        )),
-        |(parent, children)| {
-            let mut e = Expr::Prop(Box::new(Expr::Var(parent)), children[0].to_string());
-            for i in 1..children.len() {
-                e = Expr::Prop(Box::new(e), children[i].to_string());
+        |(mut elems, trailing_comma)| {
+            if elems.len() == 1 && trailing_comma.is_none() {
+                elems.remove(0)
+            } else {
+                Expr::Tuple(elems)
             }
-            e
         },
     );
 
-    // {{ <identifier> = <exp> , }}
-    let dict_expr = map(
+    // {{ <identifier> [: <typing>] = <expr> , ... }}
+    let item = map(
         tuple((
-            tag("{{"),
-            commentable_spaces,
-            separated_list0(
-                tuple((tag(","), commentable_spaces)),
-                map(
-                    tuple((
-                        identifier,
-                        commentable_spaces,
-                        opt(map(
-                            tuple((tag(":"), commentable_spaces, typing, commentable_spaces)),
-                            |(_, _, typ, _)| typ,
-                        )),
-                        tag("="),
-                        commentable_spaces,
-                        expr,
-                        commentable_spaces,
-                    )),
-                    |(name, _, typ, _, _, e, _)| (name, typ.unwrap_or(Typing::Any), e),
-                ),
-            ),
-            opt(tuple((tag(","), commentable_spaces))),
-            tag("}}"),
+            lexeme(identifier),
+            opt(preceded(symbol(":"), lexeme(typing))),
+            symbol("="),
+            expr,
         )),
-        |(_, _, items, _, _)| Expr::AnonymousStruct(items),
+        |(name, typ, _, e)| (name, typ.unwrap_or(Typing::Any), e),
     );
+    let dict_expr = map(comma_list("{{", item, "}}"), Expr::AnonymousStruct);
 
     // { <cumin> }
     let blocked_expr = map(delimited(tag("{"), cumin, tag("}")), |cumin| {
         Expr::Blocked(Box::new(cumin))
     });
 
-    // [ <expr> , ]
-    let arrayed_expr = map(
-        tuple((
-            tag("["),
-            commentable_spaces,
-            separated_list0(
-                tuple((tag(","), commentable_spaces)),
-                terminated(expr, commentable_spaces),
-            ),
-            opt(tuple((tag(","), commentable_spaces))),
-            tag("]"),
-        )),
-        |(_, _, elems, _, _)| Expr::Arrayed(elems),
+    // [ <expr> , ... ]
+    let arrayed_expr = map(comma_list("[", expr, "]"), Expr::Arrayed);
+
+    // <identifier> . <identifier> ...
+    let property_expr = map(
+        pair(identifier, many0(preceded(symbol("."), identifier))),
+        |(parent, props)| {
+            props
+                .into_iter()
+                .fold(Expr::Var(parent), |e, prop| Expr::Prop(Box::new(e), prop))
+        },
     );
-
-    // ( <expr> , )
-    let tuple_expr = map(
-        tuple((
-            tag("("),
-            separated_list1(tuple((tag(","), commentable_spaces)), expr),
-            tag(")"),
-        )),
-        |item| Expr::Tuple(item.1),
-    );
-
-    // <value>
-    let avalue = map(value, Expr::Val);
-
-    // <variable>
-    let vvalue = map(identifier, Expr::Var);
 
     terminated(
         alt((
-            avalue,
+            map(value, Expr::Val),
             notted,
             minused,
             parened,
@@ -318,11 +204,42 @@ fn factor(input: &str) -> IResult<&str, Expr> {
             blocked_expr,
             arrayed_expr,
             apply_expr,
-            tuple_expr,
             property_expr,
-            vvalue,
         )),
         commentable_spaces,
+    )(input)
+}
+
+// <identifier>.<identifier> ( <expr>, ..., <identifier> = <expr>, ... )
+fn apply_expr(input: &str) -> IResult<&str, Expr> {
+    fn arg(input: &str) -> IResult<&str, (Option<String>, Expr)> {
+        let name = terminated(lexeme(identifier), symbol("="));
+        alt((
+            map(pair(name, expr), |(name, e)| (Some(name), e)),
+            map(expr, |e| (None, e)),
+        ))(input)
+    }
+    map(
+        pair(
+            lexeme(separated_list1(tag("."), identifier)),
+            alt((comma_list("(", arg, ")"), comma_list("{", arg, "}"))),
+        ),
+        |(mut names, mixed_args)| {
+            let mut args = vec![];
+            let mut kwargs = vec![];
+            for (name, e) in mixed_args {
+                match name {
+                    None => args.push(e),
+                    Some(name) => kwargs.push((name, e)),
+                }
+            }
+            // `f.g(x)` is `f(g(x))`
+            let innermost = Expr::Apply(names.pop().unwrap(), args, kwargs);
+            names
+                .into_iter()
+                .rev()
+                .fold(innermost, |e, name| Expr::Apply(name, vec![e], vec![]))
+        },
     )(input)
 }
 

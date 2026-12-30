@@ -1,0 +1,7 @@
+// Modules can import other modules by paths relative to themselves.
+use "./nested/entry.cumin";
+
+[
+    Entry(),
+    Entry(Nested("x")),
+]
