@@ -8,17 +8,22 @@ Cumin is a typed, mini-programmable configuration language that compiles to JSON
 
 ```bash
 cargo build
-cargo test                                   # everything CI runs, besides the build
+cargo test                                   # unit, language and CLI tests
 cargo test --test language power             # single test
 cargo run -- examples/names.cumin            # compile a file; reads stdin if omitted
 cargo run -- -T yaml examples/names.cumin    # YAML output
 make wasm                                    # needs wasm-pack; outputs pkg/
 ```
 
+### Release
+
+Pushing a tag equal to `version` in `Cargo.toml` (no `v` prefix) runs `.github/workflows/release.yml`, which creates a GitHub release with `cuminc` binaries and the wasm package. It publishes to crates.io only if the repository variable `CRATES_IO_PUBLISH` is `true`.
+
 ### Tests
 
 - `tests/language.rs`: black-box language tests (source in, JSON or error out). Prefer adding here.
 - `tests/cuminc.rs`: the CLI, and every file in `examples/`.
+- `tests/wasm.js`: the package built by `make wasm` (`node tests/wasm.js`).
 - `mod test_*` in `src/`: parser ASTs and evaluator internals.
 
 In `examples/`, `X.cumin` + `X.json` is the expected output, `X.cumin` + `X.fail` must fail to compile, and `X.env` holds environment variables for the run.

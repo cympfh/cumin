@@ -1,0 +1,119 @@
+name: release
+
+# Push a tag which equals `version` in Cargo.toml (e.g. `0.9.14`) to release it.
+on:
+  push:
+    tags: [ '[0-9]+.[0-9]+.[0-9]+*' ]
+  # Only builds, to check changes of this file
+  pull_request:
+    paths: [ .github/workflows/release.yml ]
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+    - name: Check that the tag equals the version in Cargo.toml
+      if: github.ref_type == 'tag'
+      run: |
+        version=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[0].version')
+        if [ "$version" != "$GITHUB_REF_NAME" ]; then
+          echo "::error::tag is $GITHUB_REF_NAME, but Cargo.toml says $version"
+          exit 1
+        fi
+    - name: Check that the crate can be published
+      run: cargo publish --dry-run
+
+  test:
+    needs: version
+    uses: ./.github/workflows/rust.yml
+
+  binary:
+    needs: version
+    strategy:
+      matrix:
+        include:
+        - { os: ubuntu-latest, target: x86_64-unknown-linux-musl }
+        - { os: macos-latest, target: aarch64-apple-darwin }
+        - { os: macos-latest, target: x86_64-apple-darwin }
+        - { os: windows-latest, target: x86_64-pc-windows-msvc }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      TARGET: ${{ matrix.target }}
+    steps:
+    - uses: actions/checkout@v7
+    - name: Build
+      run: |
+        rustup target add "$TARGET"
+        cargo build --release --bin cuminc --target "$TARGET"
+    - name: Run the built command
+      run: |
+        "target/$TARGET/release/cuminc" examples/names.cumin | tee names.json
+        jq -e 'length == 4' names.json
+    - name: Archive
+      run: |
+        dir="cuminc-$TARGET"
+        mkdir "$dir"
+        cp README.md LICENSE "$dir"
+        if [ "$RUNNER_OS" = Windows ]; then
+          cp "target/$TARGET/release/cuminc.exe" "$dir"
+          7z a "$dir.zip" "$dir"
+        else
+          cp "target/$TARGET/release/cuminc" "$dir"
+          tar czf "$dir.tar.gz" "$dir"
+        fi
+    - uses: actions/upload-artifact@v7
+      with:
+        name: cuminc-${{ matrix.target }}
+        path: |
+          cuminc-*.tar.gz
+          cuminc-*.zip
+        if-no-files-found: error
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: [ test, binary ]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+    - uses: actions/download-artifact@v8
+      with:
+        path: artifacts
+    - name: Create a release
+      env:
+        GH_TOKEN: ${{ github.token }}
+        GH_REPO: ${{ github.repository }}
+      run: |
+        mkdir dist
+        mv artifacts/cuminc-*/* dist/
+        tar czf dist/cumin-wasm.tar.gz -C artifacts/wasm .
+        (cd dist && sha256sum * > SHA256SUMS)
+        gh release create "$GITHUB_REF_NAME" --verify-tag --title "v$GITHUB_REF_NAME" --generate-notes dist/*
+
+  # Off unless the repository variable CRATES_IO_PUBLISH is `true`.
+  # It also needs a Trusted Publisher on crates.io (workflow: release.yml).
+  crates-io:
+    if: github.ref_type == 'tag' && vars.CRATES_IO_PUBLISH == 'true'
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+    - uses: actions/checkout@v7
+    - uses: rust-lang/crates-io-auth-action@v1
+      id: auth
+    - name: Publish
+      env:
+        CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+      run: cargo publish
