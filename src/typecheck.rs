@@ -6,7 +6,7 @@
 
 use crate::eval::{Environ, Function};
 use crate::parser::{cumin::Cumin, expr::*, statement::*, typing::*, value::*};
-use anyhow::Result;
+use anyhow::{Result, bail};
 use std::collections::HashSet;
 use std::fmt;
 use std::rc::Rc;

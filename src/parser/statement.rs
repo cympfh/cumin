@@ -2,12 +2,12 @@ use crate::parser::expr::*;
 use crate::parser::typing::*;
 use crate::parser::util::*;
 use nom::{
+    IResult, Parser,
     branch::alt,
     bytes::complete::{is_not, tag},
     combinator::{self, map, opt},
     multi::separated_list1,
-    sequence::{delimited, pair, preceded, terminated, tuple},
-    IResult,
+    sequence::{delimited, pair, preceded, terminated},
 };
 
 /// (name, type, default value) of a struct field or a function argument
@@ -25,12 +25,12 @@ pub enum Statement {
 
 // : <typing>
 fn type_annotation(input: &str) -> IResult<&str, Typing> {
-    preceded(symbol(":"), lexeme(typing))(input)
+    preceded(symbol(":"), lexeme(typing)).parse(input)
 }
 
 // = <expr>
 fn assigned(input: &str) -> IResult<&str, Expr> {
-    preceded(symbol("="), expr)(input)
+    preceded(symbol("="), expr).parse(input)
 }
 
 pub fn stmt(input: &str) -> IResult<&str, Statement> {
@@ -39,13 +39,13 @@ pub fn stmt(input: &str) -> IResult<&str, Statement> {
     // let id = expr;
     // let id: typing = expr;
     let let_stmt = map(
-        tuple((
+        (
             lexeme(keyword("let")),
             name(),
             opt(type_annotation),
             assigned,
             tag(";"),
-        )),
+        ),
         |(_, name, typ, e, _)| Statement::Let(name, typ.unwrap_or(Typing::Any), e),
     );
 
@@ -55,61 +55,61 @@ pub fn stmt(input: &str) -> IResult<&str, Statement> {
         type_annotation,
     ));
     let field = map(
-        tuple((name(), opt(field_type), opt(assigned))),
+        (name(), opt(field_type), opt(assigned)),
         |(name, typ, default)| (name, typ.unwrap_or(Typing::Infer), default),
     );
     let struct_stmt = map(
-        tuple((
+        (
             lexeme(keyword("struct")),
             name(),
             comma_list("{", field, "}"),
-        )),
+        ),
         |(_, name, fields)| Statement::Struct(name, fields),
     );
 
     // enum id { id, ... }
     let enum_stmt = map(
-        tuple((
+        (
             lexeme(keyword("enum")),
             name(),
             comma_list("{", name(), "}"),
-        )),
+        ),
         |(_, name, variants)| Statement::Enum(name, variants),
     );
 
     // type id = typing | ... | typing;
     let type_stmt = map(
-        tuple((
+        (
             lexeme(keyword("type")),
             name(),
             symbol("="),
             separated_list1(symbol("|"), lexeme(typing)),
             tag(";"),
-        )),
+        ),
         |(_, name, _, types, _)| Statement::Type(name, types),
     );
 
     // use "path";
     let use_stmt = map(
-        tuple((
+        (
             lexeme(keyword("use")),
             lexeme(delimited(tag("\""), is_not("\""), tag("\""))),
             tag(";"),
-        )),
+        ),
         |(_, path, _): (_, &str, _)| Statement::Import(path.to_string()),
     );
 
     // fn id(id: typing [= expr], ...) = expr;
     // let id(id: typing [= expr], ...) = expr;
-    let arg = tuple((name(), type_annotation, opt(assigned)));
+    let arg = (name(), type_annotation, opt(assigned));
     let fn_stmt = map(
-        tuple((
+        (
             lexeme(alt((keyword("fn"), keyword("let")))),
             name(),
             lexeme(comma_list("(", arg, ")")),
             assigned,
             tag(";"),
-        )),
+        ),
         |(_, name, args, body, _)| Statement::Fun(name, args, body),
     );
 
@@ -123,7 +123,8 @@ pub fn stmt(input: &str) -> IResult<&str, Statement> {
             use_stmt,
         )),
         commentable_spaces,
-    )(input)
+    )
+    .parse(input)
 }
 
 #[cfg(test)]

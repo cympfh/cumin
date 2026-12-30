@@ -4,12 +4,13 @@ use crate::parser::util::*;
 use crate::parser::value::*;
 
 use nom::{
+    IResult, Parser,
     branch::alt,
     bytes::complete::tag,
     combinator::{self, map, opt, success, verify},
-    multi::{fold_many0, many0, separated_list1},
-    sequence::{delimited, pair, preceded, terminated, tuple},
-    IResult,
+    error::Error,
+    multi::{many0, separated_list1},
+    sequence::{delimited, pair, preceded, terminated},
 };
 
 #[derive(Debug, Clone, PartialEq)]
@@ -61,22 +62,24 @@ pub enum Expr {
 type BinaryOp = fn(Box<Expr>, Box<Expr>) -> Expr;
 
 fn op<'a>(
-    token: impl FnMut(&'a str) -> IResult<&'a str, &'a str>,
+    token: impl Parser<&'a str, Output = &'a str, Error = Error<&'a str>>,
     f: BinaryOp,
-) -> impl FnMut(&'a str) -> IResult<&'a str, BinaryOp> {
+) -> impl Parser<&'a str, Output = BinaryOp, Error = Error<&'a str>> {
     combinator::value(f, lexeme(token))
 }
 
 /// `<operand> <operator> <operand> ...`, left associative
 fn infix<'a>(
-    mut operand: impl FnMut(&'a str) -> IResult<&'a str, Expr>,
-    operator: impl FnMut(&'a str) -> IResult<&'a str, BinaryOp>,
+    mut operand: impl Parser<&'a str, Output = Expr, Error = Error<&'a str>>,
+    operator: impl Parser<&'a str, Output = BinaryOp, Error = Error<&'a str>>,
     input: &'a str,
 ) -> IResult<&'a str, Expr> {
-    let (input, first) = operand(input)?;
-    fold_many0(pair(operator, operand), first, |x, (f, y)| {
-        f(Box::new(x), Box::new(y))
-    })(input)
+    let (input, first) = operand.parse(input)?;
+    let (input, rest) = many0(pair(operator, operand)).parse(input)?;
+    let e = rest
+        .into_iter()
+        .fold(first, |x, (f, y)| f(Box::new(x), Box::new(y)));
+    Ok((input, e))
 }
 
 pub fn expr(input: &str) -> IResult<&str, Expr> {
@@ -98,7 +101,7 @@ fn compare_expr<const BRACE: bool>(input: &str) -> IResult<&str, Expr> {
         symbol(">"),
     ));
     let (input, x) = ab_expr::<BRACE>(input)?;
-    let (input, compared) = opt(pair(operator, ab_expr::<BRACE>))(input)?;
+    let (input, compared) = opt(pair(operator, ab_expr::<BRACE>)).parse(input)?;
     let e = match compared {
         None => x,
         Some((op, y)) => {
@@ -148,7 +151,8 @@ fn as_expr<const BRACE: bool>(input: &str) -> IResult<&str, Expr> {
     map(pair(factor::<BRACE>, opt(as_type)), |(e, typ)| match typ {
         Some(typ) => Expr::AsCast(Box::new(e), typ),
         None => e,
-    })(input)
+    })
+    .parse(input)
 }
 
 fn factor<const BRACE: bool>(input: &str) -> IResult<&str, Expr> {
@@ -203,28 +207,30 @@ fn factor<const BRACE: bool>(input: &str) -> IResult<&str, Expr> {
             property_expr,
         )),
         commentable_spaces,
-    )(input)
+    )
+    .parse(input)
 }
 
 // {{ <identifier> [: <typing>] = <expr> , ... }}
 fn dict_expr(input: &str) -> IResult<&str, Expr> {
     let item = map(
-        tuple((
+        (
             lexeme(identifier),
             opt(preceded(symbol(":"), lexeme(typing))),
             symbol("="),
             expr,
-        )),
+        ),
         |(name, typ, _, e)| (name, typ.unwrap_or(Typing::Any), e),
     );
-    map(comma_list("{{", item, "}}"), Expr::AnonymousStruct)(input)
+    map(comma_list("{{", item, "}}"), Expr::AnonymousStruct).parse(input)
 }
 
 // { <cumin> }
 fn blocked_expr(input: &str) -> IResult<&str, Expr> {
     map(delimited(tag("{"), cumin, tag("}")), |cumin| {
         Expr::Blocked(Box::new(cumin))
-    })(input)
+    })
+    .parse(input)
 }
 
 // if <cond> { <cumin> } else { <cumin> }
@@ -233,15 +239,16 @@ fn if_expr(input: &str) -> IResult<&str, Expr> {
     // `{{ ... }}` can be a branch without another pair of braces
     let branch = || alt((dict_expr, blocked_expr));
     map(
-        tuple((
+        (
             lexeme(keyword("if")),
             compare_expr::<false>,
             lexeme(branch()),
             lexeme(keyword("else")),
             alt((branch(), if_expr)),
-        )),
+        ),
         |(_, cond, then, _, els)| Expr::If(Box::new(cond), Box::new(then), Box::new(els)),
-    )(input)
+    )
+    .parse(input)
 }
 
 // <identifier>.<identifier> ( <expr>, ..., <identifier> = <expr>, ... )
@@ -251,7 +258,8 @@ fn apply_expr<const BRACE: bool>(input: &str) -> IResult<&str, Expr> {
         alt((
             map(pair(name, expr), |(name, e)| (Some(name), e)),
             map(expr, |e| (None, e)),
-        ))(input)
+        ))
+        .parse(input)
     }
     map(
         pair(
@@ -277,7 +285,8 @@ fn apply_expr<const BRACE: bool>(input: &str) -> IResult<&str, Expr> {
                 .rev()
                 .fold(innermost, |e, name| Expr::Apply(name, vec![e], vec![]))
         },
-    )(input)
+    )
+    .parse(input)
 }
 
 #[cfg(test)]

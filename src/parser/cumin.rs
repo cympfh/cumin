@@ -4,10 +4,9 @@ use crate::parser::util::*;
 use crate::parser::value::*;
 
 use nom::{
+    IResult, Parser,
     combinator::{map, opt},
     multi::many0,
-    sequence::tuple,
-    IResult,
 };
 
 #[derive(Debug, Clone, PartialEq)]
@@ -15,9 +14,10 @@ pub struct Cumin(pub Vec<Statement>, pub Expr);
 
 pub fn cumin(input: &str) -> IResult<&str, Cumin> {
     map(
-        tuple((commentable_spaces, many0(stmt), opt(expr))),
+        (commentable_spaces, many0(stmt), opt(expr)),
         |(_, ss, e)| Cumin(ss, e.unwrap_or(Expr::Val(Value::Null))),
-    )(input)
+    )
+    .parse(input)
 }
 
 #[cfg(test)]
