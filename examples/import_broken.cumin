@@ -1,0 +1,4 @@
+// The module has a syntax error after `a`
+use "./module_broken.cumin";
+
+a

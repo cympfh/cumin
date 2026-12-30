@@ -1,0 +1,8 @@
+/// This file is a Module, and used by `entry.cumin`
+
+// Circular imports are allowed; each file is loaded only once.
+use "../nested/name.cumin";
+
+struct Nested {
+    name: String,
+}

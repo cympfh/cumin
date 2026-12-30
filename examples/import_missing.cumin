@@ -1,0 +1,4 @@
+// A module which does not exist
+use "./no_such_module.cumin";
+
+1

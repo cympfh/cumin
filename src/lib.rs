@@ -16,7 +16,7 @@ use wasm_bindgen::prelude::*;
 pub fn compile(input: &str) -> String {
     match cumin(input) {
         Ok((rest, data)) => {
-            if rest == "" {
+            if rest.is_empty() {
                 match eval_wasm(data) {
                     Ok(data) => data.stringify(),
                     Err(err) => format!("Error: eval failed ({:?})", err),

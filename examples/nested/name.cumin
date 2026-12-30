@@ -1,0 +1,5 @@
+/// This file is a Module, and used by `module.cumin`
+
+use "../nested/module.cumin";
+
+let default_name = "nested";

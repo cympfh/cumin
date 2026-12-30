@@ -1,7 +1,9 @@
-use crate::parser::util::{commentable_spaces, identifier, spaces};
-use nom::combinator;
+use crate::parser::util::{comma_list, identifier, lexeme, symbol};
 use nom::{
-    branch::alt, bytes::complete::tag, combinator::map, multi::separated_list1, sequence::tuple,
+    branch::alt,
+    bytes::complete::tag,
+    combinator::{map, verify},
+    sequence::{delimited, pair},
     IResult,
 };
 
@@ -18,53 +20,38 @@ pub enum Typing {
     Tuple(Vec<Typing>),
     Option(Box<Typing>),
     UserTyping(String),
+    /// Type of a struct field to be inferred from its default value.
+    /// It appears only in the parsed `Statement::Struct`, never in evaluated ones.
+    Infer,
 }
 
 pub fn typing(input: &str) -> IResult<&str, Typing> {
+    // <name> < <typing> >
+    fn generic<'a>(name: &'static str) -> impl FnMut(&'a str) -> IResult<&'a str, Box<Typing>> {
+        map(
+            delimited(pair(symbol(name), symbol("<")), lexeme(typing), tag(">")),
+            Box::new,
+        )
+    }
     alt((
-        combinator::value(Typing::Null, tag("Null")),
-        combinator::value(Typing::Any, tag("Any")),
-        combinator::value(Typing::Any, tag("_")),
-        combinator::value(Typing::Nat, tag("Nat")),
-        combinator::value(Typing::Int, tag("Int")),
-        combinator::value(Typing::Float, tag("Float")),
-        combinator::value(Typing::Bool, tag("Bool")),
-        combinator::value(Typing::String, tag("String")),
+        map(generic("Array"), Typing::Array),
+        map(generic("Option"), Typing::Option),
         map(
-            tuple((
-                tag("Array"),
-                spaces,
-                tag("<"),
-                spaces,
-                typing,
-                spaces,
-                tag(">"),
-                spaces,
-            )),
-            |item| Typing::Array(Box::new(item.4)),
+            verify(comma_list("(", lexeme(typing), ")"), |types: &Vec<_>| {
+                !types.is_empty()
+            }),
+            Typing::Tuple,
         ),
-        map(
-            tuple((
-                tag("("),
-                separated_list1(tuple((tag(","), commentable_spaces)), typing),
-                tag(")"),
-            )),
-            |item| Typing::Tuple(item.1),
-        ),
-        map(
-            tuple((
-                tag("Option"),
-                spaces,
-                tag("<"),
-                spaces,
-                typing,
-                spaces,
-                tag(">"),
-                spaces,
-            )),
-            |item| Typing::Option(Box::new(item.4)),
-        ),
-        map(identifier, |s| Typing::UserTyping(s)),
+        map(identifier, |name| match name.as_str() {
+            "Null" => Typing::Null,
+            "Any" | "_" => Typing::Any,
+            "Nat" => Typing::Nat,
+            "Int" => Typing::Int,
+            "Float" => Typing::Float,
+            "Bool" => Typing::Bool,
+            "String" => Typing::String,
+            _ => Typing::UserTyping(name),
+        }),
     ))(input)
 }
 
@@ -76,13 +63,12 @@ impl Typing {
             // Any is 1.
             (Typing::Any, _) => Some(right.clone()),
             (_, Typing::Any) => Some(left.clone()),
-            // Numbers down-cast (Nat -> Int -> Float).
-            (Typing::Nat, Typing::Int) => Some(Typing::Int),
-            (Typing::Nat, Typing::Float) => Some(Typing::Float),
-            (Typing::Int, Typing::Nat) => Some(Typing::Int),
-            (Typing::Int, Typing::Float) => Some(Typing::Float),
-            (Typing::Float, Typing::Nat) => Some(Typing::Float),
-            (Typing::Float, Typing::Int) => Some(Typing::Float),
+            // Numbers up-cast (Nat -> Int -> Float).
+            (Typing::Nat, Typing::Int) | (Typing::Int, Typing::Nat) => Some(Typing::Int),
+            (Typing::Nat, Typing::Float)
+            | (Typing::Int, Typing::Float)
+            | (Typing::Float, Typing::Nat)
+            | (Typing::Float, Typing::Int) => Some(Typing::Float),
             // struct
             (Typing::Array(s), Typing::Array(t)) => {
                 Typing::unify(s, t).map(|typ| Typing::Array(Box::new(typ)))

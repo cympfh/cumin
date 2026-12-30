@@ -1,223 +1,124 @@
 use crate::parser::expr::*;
 use crate::parser::typing::*;
 use crate::parser::util::*;
-use nom::combinator;
 use nom::{
     branch::alt,
     bytes::complete::{is_not, tag},
-    combinator::{map, opt},
-    multi::{separated_list0, separated_list1},
-    sequence::{delimited, terminated, tuple},
+    combinator::{self, map, opt},
+    multi::separated_list1,
+    sequence::{delimited, pair, preceded, terminated, tuple},
     IResult,
 };
+
+/// (name, type, default value) of a struct field or a function argument
+pub type Param = (String, Typing, Option<Expr>);
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Statement {
     Let(String, Typing, Expr),
-    Struct(String, Vec<(String, Typing, Option<Expr>)>), // StructName, [(name, type, default)]
+    Struct(String, Vec<Param>),
     Enum(String, Vec<String>),
     Type(String, Vec<Typing>),
     Import(String),
-    Fun(String, Vec<(String, Typing, Option<Expr>)>, Expr),
+    Fun(String, Vec<Param>, Expr),
+}
+
+// : <typing>
+fn type_annotation(input: &str) -> IResult<&str, Typing> {
+    preceded(symbol(":"), lexeme(typing))(input)
+}
+
+// = <expr>
+fn assigned(input: &str) -> IResult<&str, Expr> {
+    preceded(symbol("="), expr)(input)
 }
 
 pub fn stmt(input: &str) -> IResult<&str, Statement> {
+    let name = || lexeme(identifier);
+
     // let id = expr;
     // let id: typing = expr;
-    let let_stmt = {
-        let type_annotation = alt((
-            map(
-                tuple((tag(":"), commentable_spaces, typing, commentable_spaces)),
-                |(_, _, typ, _)| typ,
-            ),
-            combinator::value(Typing::Any, commentable_spaces),
-        ));
-        map(
-            tuple((
-                tag("let"),
-                commentable_spaces,
-                identifier,
-                type_annotation,
-                tag("="),
-                commentable_spaces,
-                expr,
-                tag(";"),
-            )),
-            |(_, _, name, typ, _, _, e, _)| Statement::Let(name, typ, e),
-        )
-    };
-
-    // struct id { id: typing [= expr] [,] }
-    let struct_stmt = {
-        let inner = separated_list0(
-            tuple((tag(","), commentable_spaces)),
-            map(
-                tuple((
-                    identifier,
-                    commentable_spaces,
-                    opt(map(
-                        tuple((tag(":"), commentable_spaces, typing, commentable_spaces)),
-                        |(_, _, typ, _)| typ,
-                    )),
-                    opt(map(
-                        tuple((tag("="), commentable_spaces, expr, commentable_spaces)),
-                        |(_, _, e, _)| e,
-                    )),
-                )),
-                |(name, _, typ, default_value)| (name, typ.unwrap_or(Typing::Any), default_value),
-            ),
-        );
-        map(
-            tuple((
-                tag("struct"),
-                commentable_spaces,
-                identifier,
-                commentable_spaces,
-                tag("{"),
-                commentable_spaces,
-                inner,
-                opt(tuple((tag(","), commentable_spaces))),
-                tag("}"),
-            )),
-            |(_, _, name, _, _, _, items, _, _)| Statement::Struct(name, items),
-        )
-    };
-
-    // enum id { id, id [,] }
-    let enum_stmst = {
-        let inner = separated_list0(
-            tuple((tag(","), commentable_spaces)),
-            terminated(identifier, commentable_spaces),
-        );
-        map(
-            tuple((
-                tag("enum"),
-                commentable_spaces,
-                identifier,
-                commentable_spaces,
-                tag("{"),
-                commentable_spaces,
-                inner,
-                opt(tuple((tag(","), commentable_spaces))),
-                tag("}"),
-            )),
-            |(_, _, name, _, _, _, items, _, _)| Statement::Enum(name, items),
-        )
-    };
-
-    // type <id> = <Typing> | ... | <Typing> ;
-    let type_stmt = {
-        let typelist = separated_list1(
-            tuple((tag("|"), commentable_spaces)),
-            terminated(typing, commentable_spaces),
-        );
-        map(
-            tuple((
-                tag("type"),
-                commentable_spaces,
-                identifier,
-                commentable_spaces,
-                tag("="),
-                commentable_spaces,
-                typelist,
-                tag(";"),
-            )),
-            |(_, _, name, _, _, _, typs, _)| Statement::Type(name, typs),
-        )
-    };
-
-    // use "<path>" ;
-    let use_stmt = map(
+    let let_stmt = map(
         tuple((
-            tag("use"),
-            commentable_spaces,
-            delimited(tag("\""), is_not("\""), tag("\"")),
-            commentable_spaces,
+            lexeme(keyword("let")),
+            name(),
+            opt(type_annotation),
+            assigned,
             tag(";"),
         )),
-        |(_, _, path, _, _)| Statement::Import(path.to_string()),
+        |(_, name, typ, e, _)| Statement::Let(name, typ.unwrap_or(Typing::Any), e),
     );
 
-    // let fname(args) = code;
-    let let_fn_stmt = {
-        let args = separated_list0(
-            tuple((tag(","), commentable_spaces)),
-            map(
-                tuple((
-                    identifier,
-                    commentable_spaces,
-                    tag(":"),
-                    commentable_spaces,
-                    typing,
-                    commentable_spaces,
-                    opt(map(
-                        tuple((tag("="), commentable_spaces, expr, commentable_spaces)),
-                        |(_, _, e, _)| e,
-                    )),
-                )),
-                |(name, _, _, _, typ, _, default_value)| (name, typ, default_value),
-            ),
-        );
-        map(
-            tuple((
-                tag("let"),
-                commentable_spaces,
-                identifier,
-                commentable_spaces,
-                delimited(tag("("), args, tag(")")),
-                commentable_spaces,
-                tag("="),
-                commentable_spaces,
-                expr,
-                tag(";"),
-            )),
-            |(_, _, fname, _, args, _, _, _, body, _)| Statement::Fun(fname, args, body),
-        )
-    };
-    // fn fname(args) = code;
-    let fn_stmt = {
-        let args = separated_list0(
-            tuple((tag(","), commentable_spaces)),
-            map(
-                tuple((
-                    identifier,
-                    commentable_spaces,
-                    tag(":"),
-                    commentable_spaces,
-                    typing,
-                    commentable_spaces,
-                    opt(map(
-                        tuple((tag("="), commentable_spaces, expr, commentable_spaces)),
-                        |(_, _, e, _)| e,
-                    )),
-                )),
-                |(name, _, _, _, typ, _, default_value)| (name, typ, default_value),
-            ),
-        );
-        map(
-            tuple((
-                tag("fn"),
-                commentable_spaces,
-                identifier,
-                commentable_spaces,
-                delimited(tag("("), args, tag(")")),
-                commentable_spaces,
-                tag("="),
-                commentable_spaces,
-                expr,
-                tag(";"),
-            )),
-            |(_, _, fname, _, args, _, _, _, body, _)| Statement::Fun(fname, args, body),
-        )
-    };
+    // struct id { id [: typing] [= expr], ... }
+    let field_type = alt((
+        combinator::value(Typing::Infer, pair(symbol(":"), lexeme(keyword("_")))),
+        type_annotation,
+    ));
+    let field = map(
+        tuple((name(), opt(field_type), opt(assigned))),
+        |(name, typ, default)| (name, typ.unwrap_or(Typing::Infer), default),
+    );
+    let struct_stmt = map(
+        tuple((
+            lexeme(keyword("struct")),
+            name(),
+            comma_list("{", field, "}"),
+        )),
+        |(_, name, fields)| Statement::Struct(name, fields),
+    );
+
+    // enum id { id, ... }
+    let enum_stmt = map(
+        tuple((
+            lexeme(keyword("enum")),
+            name(),
+            comma_list("{", name(), "}"),
+        )),
+        |(_, name, variants)| Statement::Enum(name, variants),
+    );
+
+    // type id = typing | ... | typing;
+    let type_stmt = map(
+        tuple((
+            lexeme(keyword("type")),
+            name(),
+            symbol("="),
+            separated_list1(symbol("|"), lexeme(typing)),
+            tag(";"),
+        )),
+        |(_, name, _, types, _)| Statement::Type(name, types),
+    );
+
+    // use "path";
+    let use_stmt = map(
+        tuple((
+            lexeme(keyword("use")),
+            lexeme(delimited(tag("\""), is_not("\""), tag("\""))),
+            tag(";"),
+        )),
+        |(_, path, _): (_, &str, _)| Statement::Import(path.to_string()),
+    );
+
+    // fn id(id: typing [= expr], ...) = expr;
+    // let id(id: typing [= expr], ...) = expr;
+    let arg = tuple((name(), type_annotation, opt(assigned)));
+    let fn_stmt = map(
+        tuple((
+            lexeme(alt((keyword("fn"), keyword("let")))),
+            name(),
+            lexeme(comma_list("(", arg, ")")),
+            assigned,
+            tag(";"),
+        )),
+        |(_, name, args, body, _)| Statement::Fun(name, args, body),
+    );
 
     terminated(
         alt((
             fn_stmt,
-            let_fn_stmt,
             let_stmt,
             struct_stmt,
-            enum_stmst,
+            enum_stmt,
             type_stmt,
             use_stmt,
         )),
@@ -314,7 +215,7 @@ mod test_statement {
                 vec![
                     ("x".to_string(), Typing::Int, None),
                     ("y".to_string(), Typing::Int, Some(Val(Nat(2)))),
-                    ("z".to_string(), Typing::Any, Some(Val(Nat(2)))),
+                    ("z".to_string(), Typing::Infer, Some(Val(Nat(2)))),
                 ]
             )
         );

@@ -3,20 +3,20 @@ use crate::parser::statement::*;
 use crate::parser::util::*;
 use crate::parser::value::*;
 
-use nom::{branch::alt, combinator::map, multi::many0, sequence::tuple, IResult};
+use nom::{
+    combinator::{map, opt},
+    multi::many0,
+    sequence::tuple,
+    IResult,
+};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Cumin(pub Vec<Statement>, pub Expr);
 
 pub fn cumin(input: &str) -> IResult<&str, Cumin> {
     map(
-        tuple((
-            commentable_spaces,
-            many0(stmt),
-            alt((expr, map(commentable_spaces, |_| Expr::Val(Value::Null)))),
-            commentable_spaces,
-        )),
-        |(_, ss, e, _)| Cumin(ss, e),
+        tuple((commentable_spaces, many0(stmt), opt(expr))),
+        |(_, ss, e)| Cumin(ss, e.unwrap_or(Expr::Val(Value::Null))),
     )(input)
 }
 
