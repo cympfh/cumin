@@ -15,6 +15,14 @@ cargo run -- -T yaml examples/names.cumin    # YAML output
 make wasm                                    # needs wasm-pack; outputs pkg/
 ```
 
+### Documents
+
+- `README.md` and `README.ja.md` have the same contents. `cargo test` compiles their ```` ```rust ```` blocks.
+- The language spec (https://cympfh.cc/cumin/, English and Japanese) is in the branch `gh-pages`. `make check` there compiles the examples, and `make build` generates `docs/`.
+- The playground is https://github.com/cympfh/try-cumin-online. `make build` there takes the wasm from `../cumin`.
+
+Update them when the language changes.
+
 ### Release
 
 Pushing a tag equal to `version` in `Cargo.toml` (no `v` prefix) runs `.github/workflows/release.yml`, which creates a GitHub release with `cuminc` binaries and the wasm package. It publishes to crates.io only if the repository variable `CRATES_IO_PUBLISH` is `true`.
@@ -22,7 +30,7 @@ Pushing a tag equal to `version` in `Cargo.toml` (no `v` prefix) runs `.github/w
 ### Tests
 
 - `tests/language.rs`: black-box language tests (source in, JSON or error out). Prefer adding here.
-- `tests/cuminc.rs`: the CLI, and every file in `examples/`.
+- `tests/cuminc.rs`: the CLI, every file in `examples/`, and the examples in `README.md`.
 - `tests/wasm.js`: the package built by `make wasm` (`node tests/wasm.js`).
 - `mod test_*` in `src/`: parser ASTs and evaluator internals.
 

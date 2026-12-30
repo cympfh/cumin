@@ -56,6 +56,29 @@ fn examples_compile_to_expected_json() {
     }
 }
 
+/// Blocks with `// Error: message` must fail with the message, and others must be compiled.
+#[test]
+fn readme_examples() {
+    let env = [("STAGE".to_string(), "production".to_string())];
+    for name in ["README.md", "README.ja.md"] {
+        let text = fs::read_to_string(name).unwrap();
+        let blocks = text.split("```rust\n").skip(1);
+        assert!(blocks.clone().count() > 0);
+        for block in blocks {
+            let code = block.split("```").next().unwrap();
+            let output = compile_stdin_with(&[], code, &env);
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            match code.split_once("// Error: ") {
+                None => assert!(output.status.success(), "{}: {}{}", name, code, stderr),
+                Some((_, message)) => {
+                    assert!(!output.status.success(), "{}: {}", name, code);
+                    assert!(stderr.contains(message.trim()), "{}: {}", name, stderr);
+                }
+            }
+        }
+    }
+}
+
 #[test]
 fn invalid_examples_fail() {
     for (path, envs) in examples("fail") {
@@ -64,18 +87,24 @@ fn invalid_examples_fail() {
     }
 }
 
-/// Output of `cuminc args`, given `code` to stdin
-fn compile_stdin(args: &[&str], code: &str) -> String {
+fn compile_stdin_with(args: &[&str], code: &str, envs: &[(String, String)]) -> Output {
     let mut child = Command::new(env!("CARGO_BIN_EXE_cuminc"))
+        .envs(envs.iter().cloned())
         .args(args)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
         .spawn()
         .unwrap();
     let mut stdin = child.stdin.take().unwrap();
     stdin.write_all(code.as_bytes()).unwrap();
     drop(stdin);
-    let output = child.wait_with_output().unwrap();
+    child.wait_with_output().unwrap()
+}
+
+/// Output of `cuminc args`, given `code` to stdin
+fn compile_stdin(args: &[&str], code: &str) -> String {
+    let output = compile_stdin_with(args, code, &[]);
     assert!(output.status.success(), "{:?}: {}", args, code);
     String::from_utf8(output.stdout).unwrap()
 }
