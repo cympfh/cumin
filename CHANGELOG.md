@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Properties of any expression: `S(1).x`, `f(1).x`, `{{ x = 1 }}.x` (#90).
   Before, only those of variables were allowed
+- Elements of arrays: `xs[0]` (#91)
+- Rust API: `Expr::Index`
 
 ### Changed
 - Rust edition 2024. The minimum supported Rust version is 1.89 (#94)

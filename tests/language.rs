@@ -633,3 +633,67 @@ fn if_checks_properties_of_expressions() {
         "if true { 1 } else { 1.x }",
     );
 }
+
+#[test]
+fn array_access() {
+    ok!(
+        // https://github.com/cympfh/cumin/issues/91
+        "let arr = [1,2,3]; arr[1]" => "2",
+        "let xs = [1, 2, 3]; [xs[0], xs[1], xs[2]]" => "[1,2,3]",
+        "[1, 2, 3][0]" => "1",
+        "[[1], [2, 3]][1][0]" => "2",
+        "let xs = [1, 2, 3]; xs[xs[0]]" => "2",
+        "let xs = [1, 2, 3]; xs[3 - 1]" => "3",
+        "let i: Int = 1; [1, 2][i]" => "2",
+        "([1] ++ [2])[1]" => "2",
+        "reverse([1, 2])[0]" => "2",
+        "fn f(x: Int) = [x, x + 1]; f(1)[1]" => "2",
+        "{{ xs = [{{ a = 1 }}] }}.xs[0].a" => "1",
+        "let xs = [1, 2]; xs [ 1 ] // comment" => "2",
+        "let xs = [1, 2]; xs\n  [ // comment\n 1 ]" => "2",
+        "let xs = [1, 2]; -xs[1] ** 2" => "-4",
+        "let xs = [1, 2]; xs[0] + xs[1] * 2" => "5",
+        "let xs = [1, 2]; xs[1] as String" => "\"2\"",
+        "let xs = [true]; if xs[0] { 1 } else { 2 }" => "1",
+        "[None, Some(1)][0]" => "null",
+        // Elements have the unified type
+        "[1, 2.5][0] / 2" => "0.5",
+    );
+}
+
+#[test]
+fn invalid_array_access() {
+    err!(
+        "[1, 2][2]",
+        "[][0]",
+        "[1, 2][-1]",
+        "[1, 2][340282366920938463463374607431768211455]",
+        "[1, 2][0.0]",
+        "[1, 2][\"0\"]",
+        "[1, 2][]",
+        "[1, 2][0, 1]",
+        "[1, 2][0",
+        "1[0]",
+        "\"abc\"[0]",
+        "(1, 2)[0]",
+        "{{ a = 1 }}[0]",
+    );
+    let error = compile("[1, 2][2]").unwrap_err();
+    assert!(error.contains("out of range"), "{}", error);
+}
+
+#[test]
+fn if_checks_array_access() {
+    ok!(
+        "let xs = [1]; if true { 1 } else { xs[1] }" => "1",
+        "fn f(xs: Array<Any>) = if true { xs[0] } else { \"a\" }; f([1])" => "1",
+        "fn f(x: Any) = if true { x[0] } else { \"a\" }; f([1])" => "1",
+    );
+    err!(
+        "let xs = [1]; if true { \"a\" } else { xs[0] }",
+        "let xs = [1]; if true { 1 } else { xs[\"a\"] }",
+        "let xs = [1]; if true { 1 } else { xs[0.5] }",
+        "if true { 1 } else { 1[0] }",
+        "fn f(xs: Array<Int>) = if true { \"a\" } else { xs[0] }; 1",
+    );
+}

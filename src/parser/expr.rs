@@ -38,6 +38,7 @@ pub enum Expr {
     Blocked(Box<Cumin>),
     AsCast(Box<Expr>, Typing),
     Prop(Box<Expr>, String),
+    Index(Box<Expr>, Box<Expr>),
     If(Box<Expr>, Box<Expr>, Box<Expr>),
 }
 
@@ -45,7 +46,7 @@ pub enum Expr {
 // <AB> ::= <AB> {and,or,xor,++,+,-} <TERM> | <TERM>
 // <TERM> ::= <TERM> {*,/,%,**} <AS> | <AS>
 // <AS> ::= <FACTOR> as <TYPE> | <FACTOR>
-// <FACTOR> ::= <FACTOR> . <IDENTIFIER> | <PRIMARY>
+// <FACTOR> ::= <FACTOR> . <IDENTIFIER> | <FACTOR> [ <EXPR> ] | <PRIMARY>
 // <PRIMARY> ::= ( <EXPR> ) | ( <EXPR> , ... ) | -<POW> | not <TERM>
 //             | f(x) | S{x=x} | { ... } | Z::X | {{ ... }}
 //             | [ <EXPR> ,... ]
@@ -156,14 +157,20 @@ fn as_expr<const BRACE: bool>(input: &str) -> IResult<&str, Expr> {
     .parse(input)
 }
 
-// <primary> . <identifier> ...
+// <primary>, followed by any number of `. <identifier>` and `[ <expr> ]`
 fn factor<const BRACE: bool>(input: &str) -> IResult<&str, Expr> {
-    let (input, e) = lexeme(primary::<BRACE>).parse(input)?;
-    let (input, props) = many0(preceded(symbol("."), lexeme(identifier))).parse(input)?;
-    let e = props
-        .into_iter()
-        .fold(e, |e, prop| Expr::Prop(Box::new(e), prop));
-    Ok((input, e))
+    let mut prop = preceded(symbol("."), lexeme(identifier));
+    let mut index = delimited(symbol("["), expr, symbol("]"));
+    let (mut input, mut e) = lexeme(primary::<BRACE>).parse(input)?;
+    loop {
+        if let Ok((rest, name)) = prop.parse(input) {
+            (input, e) = (rest, Expr::Prop(Box::new(e), name));
+        } else if let Ok((rest, i)) = index.parse(input) {
+            (input, e) = (rest, Expr::Index(Box::new(e), Box::new(i)));
+        } else {
+            return Ok((input, e));
+        }
+    }
 }
 
 fn primary<const BRACE: bool>(input: &str) -> IResult<&str, Expr> {
@@ -660,6 +667,17 @@ mod test_expr {
             Prop(
                 Box::new(Prop(Box::new(Var("A".to_string())), "x".to_string())),
                 "y".to_string()
+            )
+        );
+    }
+
+    #[test]
+    fn test_index() {
+        assert_expr!(
+            "a.x[0]",
+            Index(
+                Box::new(Prop(Box::new(Var("a".to_string())), "x".to_string())),
+                Box::new(Val(Nat(0)))
             )
         );
     }
