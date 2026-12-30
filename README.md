@@ -79,7 +79,7 @@ $ make install
 This code contains wasm bind.
 
 - Install `wasm-pack`,
-  - https://rustwasm.github.io/wasm-pack/installer/
+  - https://wasm-bindgen.github.io/wasm-pack/installer/
 - Run `make wasm`,
 - Package `pkg/` produced.
 
