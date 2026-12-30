@@ -1,6 +1,6 @@
 name: release
 
-# Push a tag which equals `version` in Cargo.toml (e.g. `0.9.14`) to release it.
+# Push a tag which equals `version` in Cargo.toml (e.g. `0.10.0`) to release it.
 on:
   push:
     tags: [ '[0-9]+.[0-9]+.[0-9]+*' ]
