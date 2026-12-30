@@ -1,22 +1,27 @@
 # Modules
 
-## Module file
+## Importing Modules
 
-Module files must contain only statements.
+`use` imports all names defined in another file.
 
-```
-<module> ::= <statements>
-<statements> ::= <statement> | <statement> <statements>
-```
-
-## Importing modules
-
-```rust,no_run,noplayground
+```rust
 use "./path/to/module.cumin";
+
+User("cympfh")
 ```
 
-The path will be read as
+A module is a cumin file. If it has an expression at the end, the value is ignored.
 
-1. Absolute path
-2. Relative path from the current directory
-3. Relative path from the file
+It is an error if the file is not found, or if it has an error.
+
+## Paths
+
+A relative path is searched from
+
+1. the directory of the module, if `use` is in a module
+2. the current directory
+3. the directory of the file given to `cuminc`
+
+and the first file found is used.
+
+Each file is loaded only once, so modules can import each other.

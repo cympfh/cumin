@@ -1,32 +1,48 @@
 # Overview
 
-Cumin data are composed of Statements and Expressions.
-A cumin data must start with zero or more Statements and end with exact one Expression data.
-
-Frankly, it is expressed like
+Cumin data is composed of statements and one expression.
+It starts with zero or more statements, and ends with an expression.
 
 ```
-(Statement)
-    :
-(Statement)
-(Expression)
+<cumin> ::= <statements> <expression>
+<statements> ::= <empty> | <statement> <statements>
 ```
 
-or denoted as `<cumin>` in the following (pseudo-)BNF.
+The value of the expression is the result.
+If the expression is omitted, the result is `Null`.
 
+```rust
+let x = 1;  // statement
+let y = 2;  // statement
+x + y       // expression
 ```
-<cumin> :: = <statements> <expression> | <expression>
-<statements> ::= <statement> | <statement> <statements>
-    where
-        <statement> ::= (Statement)
-        <expression> ::= (Expression)
+
+```json
+3
 ```
 
-As Statement, there are `struct`, `enum` and `let`.
-`struct` and `enum` define new types.
-`let` gives names for data, which are _variables_ we called.
+## Statements
 
-An Expression represents a Value,
-which can contain already defined types and variables.
-For examples, number literals are Values and Expressions.
-Arithmetic Expressions are Expressions (e.g. `(1 + x) / 2`).
+| Statement | |
+|-----------|-|
+| [`struct`](struct.md) | defines a new type which has fields |
+| [`enum`](enum.md) | defines a new type which is one of names |
+| [`type`](typing/union-types.md) | defines a union of types |
+| [`let`](let.md) | gives a name to a value |
+| [`fn`](fn.md) | defines a function |
+| [`use`](modules.md) | imports a module |
+
+## Expressions
+
+An expression represents a value.
+It can contain variables, types and functions which are already defined.
+For example, number literals and arithmetic expressions such as `(1 + x) / 2` are expressions.
+
+## Comments
+
+`//` starts a comment, which continues to the end of the line.
+
+```rust
+// This is a comment.
+1 // This is also a comment.
+```

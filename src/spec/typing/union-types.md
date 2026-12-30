@@ -1,103 +1,90 @@
 # Union Types
 
-## `type` statement
+## `type` Statement
 
-Union Types are declared with `type` keyword and variants are described one or more types separated by `|`.
+Union types are declared with the `type` keyword.
+The variants are one or more types separated by `|`.
 
-```rust,no_run,noplayground
+```rust
 type T = Int | String;
+
+let xs: Array<T> = [T(1), T("one")];
+xs
 ```
 
-Using this `T`,
-`Int` values and `String` values can be same type values.
-This is convenient to construct an array of `Int` or `String` (i.e. `Array<T>`).
+```json
+[1, "one"]
+```
+
+`T(1)` and `T("one")` have the same type `T`,
+so an array can contain both of them.
 
 You can represent more complicated types with `struct`.
 
-```rust,no_run,noplayground
+```rust
 struct A { a: Nat }
 struct B { b: String }
 struct C { c: Array<String> }
 type T = A | B | C;
 ```
 
-### NOTE
-
-Union Types is like union-sets, and **not** Sum Types (or disjoint union).
-For example,
-
-```rust,no_run,noplayground
-type T = Int | Int;
-```
-
-this equals to just `Int` exactly,
-because nobody distinguish left `Int` from right one.
-
-### NOTE
-
-Union Types define subtypes.
-In primitive, cumin defines the following subtype system:
-
-```
-Nat <: Int <: Float
-```
-
-and induces the following implicit type-cast:
-
-```
-Nat -> Int -> Float
-```
-
-And, when `type T = A | B;`,
-
-```
-A <: T,
-B <: T
-```
-
-holds on.
-So, you can cast `A -> T` and `B -> T`, but we don't cast them implicitly.
-In next section, we will show how to cast them.
-
 ## Casting for Union Types
 
-The names of union types can be **casting functions** (or injection).
+The name of a union type is a **casting function** (or injection).
 
-```rust,no_run,noplayground
-type T = Int | String;
-
-let x: Int = 2;
-let t = T(x);  // Int -> T
-
-let s = T("hello");  // String -> T
-```
-
-```rust,no_run,noplayground
-struct A { a: Nat }
-struct B { b: String }
-struct C { c: Array<String> }
+```rust
+# struct A { a: Nat }
+# struct B { b: String }
+# struct C { c: Array<String> }
 type T = A | B | C;
 
 let t = T(A(1));  // A -> T
 let u = T(C { c = [] });  // C -> T
 ```
 
-If you mind of the mount of parenthesis, we prepared a syntax-sugar.
+Values are not casted to union types implicitly.
+
+```rust
+type T = Int | String;
+let x: T = 1;  // Error: No ways to cast Nat(1) => UserTyping("T")
+```
+
+If a value can be casted to two or more variants, the first one is used.
 
 ## Composite Applying Syntax
 
-`A.B(x)` will be `A(B(x))`.
-`A.B{x = y}` will be `A(B{x=y})`.
+There is a syntax sugar to reduce parentheses.
 
-```rust,no_run,noplayground
-struct A { a: Nat }
-struct B { b: String }
-struct C { c: Array<String> }
+`A.B(x)` is `A(B(x))`, and `A.B{x = y}` is `A(B{x = y})`.
+
+```rust
+# struct A { a: Nat }
+# struct B { b: String }
+# struct C { c: Array<String> }
 type T = A | B | C;
 
 let t = T.A(1);  // T(A(1))
 let u = T.C{c=[]};  // T(C { c = [] })
 ```
 
-Yay!
+## Recursive Types
 
+Union types can refer to structs which refer to the union type.
+
+```rust
+type List = Node | Nil;
+struct Node { data: Any, next: List }
+struct Nil {}
+
+List.Node(1, List.Node(2, List.Nil()))
+```
+
+```json
+{"data": 1, "next": {"data": 2, "next": {}}}
+```
+
+## NOTE
+
+Union types are like unions of sets, and **not** sum types (or disjoint unions).
+For example, `type T = Int | Int;` has the same values as `Int`,
+because nobody can distinguish the left `Int` from the right one.

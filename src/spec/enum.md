@@ -1,13 +1,19 @@
 # Enum
 
-Cumin's Enum is very simple (likewise C-language).
+Cumin's enum is very simple, like that of the C language.
 
-```rust,no_run,noplayground
+```rust
 enum Z {
     A, B, C,
 }
+
+[Z::A, Z::C]
 ```
 
-This declaration introduces new type `Z` and three Values
-`Z::A`, `Z::B` and `Z::C`.
+```json
+["A", "C"]
+```
 
+This declaration introduces a new type `Z` and three values
+`Z::A`, `Z::B` and `Z::C`.
+They become strings in the output.

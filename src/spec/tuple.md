@@ -1,21 +1,19 @@
 # Tuple
 
-Tuples are structures which can have different type values.
+Tuples can have values of different types.
 
-```rust,no_run,noplayground
-let x = (1, "str");  // (Nat, String)
+```rust
+let x: (Nat, String) = (1, "str");
+x
 ```
 
-`x` is a pair of `Nat` and `String`.
-The `(Nat, String)` is the type of `x`.
-
-If you aren't familiar to tuples, this is considered as a kind of struct,
-which has no field names.
-
-```rust,no_run,noplayground
-struct Anonymous {
-    __field_0: Int,
-    __field_1: String,
-}
-let x = Anonymous(1, "str");
+```json
+[1, "str"]
 ```
+
+`x` is a pair of `Nat` and `String`, and its type is `(Nat, String)`.
+Tuples become arrays in the output.
+
+A tuple is a kind of struct which has no field names.
+There is no way to take an element of a tuple.
+If you need it, use a [struct](struct.md).

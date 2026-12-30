@@ -2,26 +2,37 @@
 
 **cumin-py** is a Python binding for cumin.
 
+__NOTE__:
+The latest version of cumin-py is 0.0.5, released in 2021.
+It does not support the newer features in this document, such as `if`.
+To use them from Python, run [cuminc](cuminc.md) and load the JSON.
+
+```python
+import json
+import subprocess
+
+data = json.loads(subprocess.check_output(["cuminc", "./data.cumin"]))
+```
+
 ## Installation
 
-Firstly **cargo** is required.
+**cargo** is required.
 
 ### From PyPI
 
 ```bash
-pip install cumin-py
+$ pip install cumin-py
 ```
 
-### From Github
+### From GitHub
 
 ```bash
-$ git clone git@github.com:cympfh/cumin-py.git
+$ git clone https://github.com/cympfh/cumin-py
+$ cd cumin-py
 $ pip install .
 ```
 
 ## Usage
-
-From Python code,
 
 ```python
 import cumin

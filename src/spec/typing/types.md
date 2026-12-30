@@ -2,39 +2,36 @@
 
 ## Primitive Types
 
-There are following types in prior.
+| Type | |
+|------|-|
+| `Any` | any value |
+| `Nat` | natural numbers; 0 or positive integers |
+| `Int` | integers |
+| `Float` | floating point numbers |
+| `Bool` | `true` and `false` |
+| `String` | strings |
+| `Null` | `Null` |
 
-```rust,no_run,noplayground
-Any
-Nat
-Int
-Float
-Bool
-String
-Array<_>
-Option<_>
-```
-
-`Any` is the top type for any values.
+`Any` is the top type for all values.
 This is convenient for gradual typing.
-`_` is alias for `Any`.
+`_` is an alias for `Any`.
 
-`Nat` is for Natural Numbers (0 or positive integers), and `Int` is for Integers.
+## Composite Types
 
-`Array` and `Option` have type parameter.
-`<_>` is the placeholder.
-In actual code, it should be filled `<_>` with some type.
-For example, `Array<Int>` is an array of Int Values.
-Type parameters can be nested.
-`Array<Array<Option<Int>>>`
-is an array of an array of option of Int Values.
+| Type | |
+|------|-|
+| `Array<T>` | [arrays](../array.md) of `T` |
+| `Option<T>` | `T` or [`None`](../option.md) |
+| `(S, T)` | [tuples](../tuple.md) of `S` and `T` |
+
+They can be nested.
+For example, `Array<Option<Int>>` is an array of options of `Int`.
 
 ## Custom Types
 
-After you declared `struct`-s and `enum`-s, the names are new types.
-The names will be the names of types.
+The names declared by [`struct`](../struct.md), [`enum`](../enum.md) and [`type`](union-types.md) are types.
 
-```rust,no_run,noplayground
+```rust
 struct X {}
 
 // `X` is a type now.

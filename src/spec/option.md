@@ -1,17 +1,30 @@
 # Option
 
-If you want _null_-able Values, `Option` is very suitable.
-For any type `T`, `Option<T>` is valid type and it is _null_-able.
-Null Value can be denoted as `None`.
+`Option` is for nullable values.
+For any type `T`, `Option<T>` is a type, and `None` is its null value.
 
-```rust,no_run,noplayground
+```rust
 let name: Option<String> = None;
+name
 ```
 
-In other hand, not _null_ Values for _null_-able are denoted with `Some(_)`.
+```json
+null
+```
 
-```rust,no_run,noplayground
+Values which are not null are written as `Some(_)`.
+
+```rust
 let name: Option<String> = Some("MGR");
+name
 ```
 
-`Some` is considered as a natural transformation `T -> Option<T>` representing **not** _null_ Values.
+```json
+"MGR"
+```
+
+A `T` value is not casted to `Option<T>` implicitly.
+
+```rust
+let name: Option<String> = "MGR";  // Error: No ways to cast Str("MGR") => Option(String)
+```

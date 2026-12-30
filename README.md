@@ -1,76 +1,15 @@
-# cumin
+# Documents of cumin
 
-is a Structured Typed Configuration Language.
+- [English](https://cympfh.cc/cumin/): `src/`
+- [日本語](https://cympfh.cc/cumin/ja/): `ja/src/`
 
-Document is [Here](http://cympfh.cc/cumin).
+See [cympfh/cumin](https://github.com/cympfh/cumin) for cumin itself.
 
-## Features
+## Build
 
-- Rust-like Syntax
-- Structured
-    - struct, enum
-- Typed
-    - Validated Data
-- Mini-Programmable
-
-## Example
-
-```rust
-struct UserRecord {
-    id: Int,
-    name: Option<String> = None,
-    region: Region = Region::Unknown,
-}
-
-enum Region {
-    Unknown,
-    East,
-    West,
-}
-
-[
-    UserRecord(1, "cympfh", Region::East),
-    UserRecord { id = 2, name = "Alan", region = Region::West, },
-    UserRecord { id = 3, name = "Bob" },
-    UserRecord { id = 4, region = Region::East },
-]
-```
-
-## Compiler
-
-Cumin Compiler `cuminc` converts to JSON from Cumin.
+Requires [mdBook](https://github.com/rust-lang/mdBook) and `cuminc`.
 
 ```bash
-$ cuminc ./examples/names.cumin
-[
-  {
-    "id": 1,
-    "name": "cympfh",
-    "region": "East"
-  },
-  {
-    "id": 2,
-    "name": "Alan",
-    "region": "West"
-  },
-  {
-    "id": 3,
-    "name": "Bob",
-    "region": "Unknown"
-  },
-  {
-    "id": 4,
-    "name": null,
-    "region": "East"
-  }
-]
+$ make check  # Compile all examples in the documents
+$ make build  # Generate `docs/`, which is published
 ```
-
-## For Vim Users
-
-```vim
-Plugin 'rust-lang/rust.vim'
-au BufRead,BufNewFile *.cumin set filetype=cumin
-au FileType cumin set syntax=rust
-```
-

@@ -1,13 +1,16 @@
 [book]
 authors = ["cympfh"]
 language = "en"
-multilingual = false
 src = "src"
 title = "cumin spec"
 
 [build]
 build-dir = "docs"
-create-missing = true
+create-missing = false
 
 [output.html]
 mathjax-support = true
+git-repository-url = "https://github.com/cympfh/cumin"
+
+[output.html.playground]
+runnable = false

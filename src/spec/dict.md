@@ -1,9 +1,9 @@
 # Dictionary
 
-Dictionary is a Value data which can have any fields with any types.
-It is denoted by quoting with `{{` and `}}`.
+A dictionary is a value which can have any fields of any types.
+It is enclosed by `{{` and `}}`.
 
-```rust,no_run,noplayground
+```rust
 {{
     x = 1,
     y = -2.3,
@@ -11,10 +11,9 @@ It is denoted by quoting with `{{` and `}}`.
 }}
 ```
 
-If you need, each fields can have type-annotation optionally.
+Each field can have a type annotation.
 
-
-```rust,no_run,noplayground
+```rust
 {{
     x: Int = 1,
     y = -2.3,
@@ -22,6 +21,18 @@ If you need, each fields can have type-annotation optionally.
 }}
 ```
 
-This is sometimes convenience but not type-safe.
-If two or more dictionaries have same fields with same types,
-it is chance to define a struct.
+`.` takes the value of a field.
+
+```rust
+let config = {{
+    server = {{ host = "localhost", port = 80 }},
+}};
+config.server.port
+```
+
+```json
+80
+```
+
+Dictionaries are convenient, but not type-safe.
+If two or more dictionaries have the same fields, consider defining a [struct](struct.md).

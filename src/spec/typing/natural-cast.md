@@ -1,28 +1,42 @@
 # Natural Cast
 
 For types `S` and `T`,
-we denote `S -> T` describing that `S` can be casted to `T` naturally.
+`S -> T` denotes that `S` can be casted to `T` naturally.
 
-And `S -> T` if and only if the following code is valid when `x` has type `S`:
+It means that the following code is valid when `x` has type `S`:
 
-```rust,no_run,noplayground
-let y: T = x;  // when x:S.
+```
+let y: T = x;
 ```
 
-There are two rules for natural cast.
+`->` is transitive.
+We write `S -> T -> U` for `S -> T`, `T -> U` and `S -> U`.
 
-## Numbers downcast
+## Numbers
 
-```rust,no_run,noplayground
+```
 Nat -> Int -> Float
 ```
 
-__NOTE__: `->` is transitive.
-The fact that `S -> T`, `T -> U` and `S -> U` are denoted as `S -> T -> U`.
+Any natural number can be regarded as an integer, and as a floating point number.
+But the inverse doesn't hold.
 
-Any natural numbers can be considered as integers or as floating numbers.
-But the inverse doesn't hold on.
+`Nat` has larger numbers than `Int`. It is an error to cast them to `Int`.
 
-## All values are `Any`
+## Any
 
 For any type `S`, `S -> Any`.
+
+## Composite Types
+
+If `S -> T`,
+
+- `Array<S> -> Array<T>`
+- `Option<S> -> Option<T>`
+
+Tuples of the same length are casted for each element.
+
+```rust
+let xs: Array<Float> = [1, 2];
+let t: (Int, Float) = (1, 2);
+```
