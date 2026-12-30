@@ -581,3 +581,55 @@ fn if_accepts_unknown_types() {
         "type T = Int | String; if true { T(1) } else { T(\"a\") }" => "1",
     );
 }
+
+#[test]
+fn property_of_any_expression() {
+    ok!(
+        // https://github.com/cympfh/cumin/issues/90
+        "struct X { x: Int, } let data = X(42); data.x" => "42",
+        "struct X { x: Int } X(42).x" => "42",
+        "struct X { x: Int } X { x = 42 }.x" => "42",
+        "struct X { x: Int } (X(42)).x" => "42",
+        "{{ a = {{ b = 1 }} }}.a.b" => "1",
+        "{ let d = {{ a = 1 }}; d }.a" => "1",
+        "fn f(x: Int) = {{ y = x }}; f(1).y + f(2).y" => "3",
+        "(if true {{ a = 1 }} else {{ a = 2 }}).a" => "1",
+        "{{ s = \"a\" }}.s + \"b\"" => "\"ab\"",
+        "{{ s = \"1\" }}.s as Nat" => "1",
+        "-{{ a = 2 }}.a ** 2" => "-4",
+        "not {{ a = true }}.a" => "false",
+        "[{{ a = 1 }}.a, {{ a = 2 }}.a]" => "[1,2]",
+        "let d = {{ a = {{ b = 1 }} }}; d\n  .a // comment\n  .b" => "1",
+        "let d = {{ a = {{ b = 1 }} }}; d . a . b" => "1",
+    );
+    err!(
+        "{{ a = 1 }}.b",
+        "1.a",
+        "\"a\".b",
+        "[1].a",
+        "{{ a = 1 }}.",
+        "{{ a = 1 }}.1",
+        "struct X { x: Int } Some(X(1)).x",
+    );
+}
+
+/// `f.g(x)` is still `f(g(x))`.
+#[test]
+fn property_and_application() {
+    ok!(
+        "struct X { x: Int } fn f(a: X) = a.x; f.X(3)" => "3",
+        "struct X { x: Int } type T = X | Int; T.X(3)" => "{\"x\":3}",
+        "fn f(x: Int) = {{ y = x }}; fn g(x: Int) = x + 1; f.g(1).y" => "2",
+        "let d = {{ x = true }}; if d.x { 1 } else { 2 }" => "1",
+        "fn f(x: Any) = {{ x = true }}; if f(1).x { 1 } else { 2 }" => "1",
+    );
+}
+
+#[test]
+fn if_checks_properties_of_expressions() {
+    err!(
+        "struct X { x: Int } if true { 1 } else { X(1).y }",
+        "struct X { x: String } if true { 1 } else { X(\"a\").x }",
+        "if true { 1 } else { 1.x }",
+    );
+}

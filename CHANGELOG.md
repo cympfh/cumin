@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Properties of any expression: `S(1).x`, `f(1).x`, `{{ x = 1 }}.x` (#90).
+  Before, only those of variables were allowed
+
 ### Changed
 - Rust edition 2024. The minimum supported Rust version is 1.89 (#94)
 - Update nom to 8 and anyhow, serde_json and wasm-bindgen to the latest (#94)
