@@ -39,41 +39,47 @@ jobs:
     strategy:
       matrix:
         include:
-        - { os: ubuntu-latest, target: x86_64-unknown-linux-musl }
-        - { os: macos-latest, target: aarch64-apple-darwin }
-        - { os: macos-latest, target: x86_64-apple-darwin }
-        - { os: windows-latest, target: x86_64-pc-windows-msvc }
+        - { os: ubuntu-latest, targets: x86_64-unknown-linux-musl }
+        # In one job, because macOS runners are often busy
+        - { os: macos-latest, targets: aarch64-apple-darwin x86_64-apple-darwin }
+        - { os: windows-latest, targets: x86_64-pc-windows-msvc }
     runs-on: ${{ matrix.os }}
     defaults:
       run:
         shell: bash
     env:
-      TARGET: ${{ matrix.target }}
+      TARGETS: ${{ matrix.targets }}
     steps:
     - uses: actions/checkout@v7
     - name: Build
       run: |
-        rustup target add "$TARGET"
-        cargo build --release --bin cuminc --target "$TARGET"
-    - name: Run the built command
+        for target in $TARGETS; do
+          rustup target add "$target"
+          cargo build --release --bin cuminc --target "$target"
+        done
+    - name: Run the built commands
       run: |
-        "target/$TARGET/release/cuminc" examples/names.cumin | tee names.json
-        jq -e 'length == 4' names.json
+        for target in $TARGETS; do
+          "target/$target/release/cuminc" examples/names.cumin | tee names.json
+          jq -e 'length == 4' names.json
+        done
     - name: Archive
       run: |
-        dir="cuminc-$TARGET"
-        mkdir "$dir"
-        cp README.md LICENSE "$dir"
-        if [ "$RUNNER_OS" = Windows ]; then
-          cp "target/$TARGET/release/cuminc.exe" "$dir"
-          7z a "$dir.zip" "$dir"
-        else
-          cp "target/$TARGET/release/cuminc" "$dir"
-          tar czf "$dir.tar.gz" "$dir"
-        fi
+        for target in $TARGETS; do
+          dir="cuminc-$target"
+          mkdir "$dir"
+          cp README.md LICENSE "$dir"
+          if [ "$RUNNER_OS" = Windows ]; then
+            cp "target/$target/release/cuminc.exe" "$dir"
+            7z a "$dir.zip" "$dir"
+          else
+            cp "target/$target/release/cuminc" "$dir"
+            tar czf "$dir.tar.gz" "$dir"
+          fi
+        done
     - uses: actions/upload-artifact@v7
       with:
-        name: cuminc-${{ matrix.target }}
+        name: cuminc-${{ matrix.os }}
         path: |
           cuminc-*.tar.gz
           cuminc-*.zip
