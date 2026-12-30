@@ -1,6 +1,6 @@
 use crate::parser::typing::*;
 use crate::parser::value::Value;
-use anyhow::Result;
+use anyhow::{Result, bail};
 
 pub fn concat(args: &[Value]) -> Result<Value> {
     let mut r = vec![];

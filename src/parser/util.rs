@@ -1,10 +1,11 @@
 use nom::{
+    IResult, Parser,
     branch::alt,
     bytes::complete::{is_not, tag, take_while, take_while1},
     combinator::{eof, not, opt, recognize},
+    error::Error,
     multi::{many0, separated_list0},
-    sequence::{delimited, pair, terminated, tuple},
-    IResult,
+    sequence::{delimited, pair, terminated},
 };
 
 pub fn spaces(input: &str) -> IResult<&str, &str> {
@@ -13,13 +14,13 @@ pub fn spaces(input: &str) -> IResult<&str, &str> {
 
 fn comment(input: &str) -> IResult<&str, &str> {
     let (input, _) = tag("//")(input)?;
-    let (input, _) = opt(is_not("\n\r"))(input)?;
-    alt((eof, spaces))(input)
+    let (input, _) = opt(is_not("\n\r")).parse(input)?;
+    alt((eof, spaces)).parse(input)
 }
 
 pub fn commentable_spaces(input: &str) -> IResult<&str, ()> {
     let (input, _) = spaces(input)?;
-    let (input, _) = many0(tuple((comment, spaces)))(input)?;
+    let (input, _) = many0((comment, spaces)).parse(input)?;
     Ok((input, ()))
 }
 
@@ -35,32 +36,37 @@ pub fn identifier(input: &str) -> IResult<&str, String> {
     let (input, name) = recognize(pair(
         take_while1(is_identifier_head),
         take_while(is_identifier_tail),
-    ))(input)?;
+    ))
+    .parse(input)?;
     Ok((input, name.to_string()))
 }
 
 /// `word` itself, not the beginning of a longer identifier.
-pub fn keyword<'a>(word: &'static str) -> impl FnMut(&'a str) -> IResult<&'a str, &'a str> {
+pub fn keyword<'a>(
+    word: &'static str,
+) -> impl Parser<&'a str, Output = &'a str, Error = Error<&'a str>> {
     terminated(tag(word), not(take_while1(is_identifier_tail)))
 }
 
 /// `parser`, then any spaces and comments.
 pub fn lexeme<'a, O>(
-    parser: impl FnMut(&'a str) -> IResult<&'a str, O>,
-) -> impl FnMut(&'a str) -> IResult<&'a str, O> {
+    parser: impl Parser<&'a str, Output = O, Error = Error<&'a str>>,
+) -> impl Parser<&'a str, Output = O, Error = Error<&'a str>> {
     terminated(parser, commentable_spaces)
 }
 
-pub fn symbol<'a>(s: &'static str) -> impl FnMut(&'a str) -> IResult<&'a str, &'a str> {
+pub fn symbol<'a>(
+    s: &'static str,
+) -> impl Parser<&'a str, Output = &'a str, Error = Error<&'a str>> {
     lexeme(tag(s))
 }
 
 /// `<open> <item>, ... [,] <close>`. `item` must consume the spaces after itself.
 pub fn comma_list<'a, O>(
     open: &'static str,
-    item: impl FnMut(&'a str) -> IResult<&'a str, O>,
+    item: impl Parser<&'a str, Output = O, Error = Error<&'a str>>,
     close: &'static str,
-) -> impl FnMut(&'a str) -> IResult<&'a str, Vec<O>> {
+) -> impl Parser<&'a str, Output = Vec<O>, Error = Error<&'a str>> {
     delimited(
         symbol(open),
         terminated(separated_list0(symbol(","), item), opt(symbol(","))),

@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+- Rust edition 2024. The minimum supported Rust version is 1.89 (#94)
+- Update nom to 8 and anyhow, serde_json and wasm-bindgen to the latest (#94)
+- `cuminc`: replace structopt and serde_yaml, which are deprecated, with clap and serde-saphyr (#94)
+  - YAML output has no `---` at the beginning, nor an extra line break at the end.
+    Strings like `no` are quoted, for YAML 1.1 parsers
+
 ## [0.11.0] - 2026-12-30
 
 ### Added

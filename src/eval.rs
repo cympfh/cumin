@@ -2,17 +2,16 @@ use crate::builtins;
 use crate::json::*;
 use crate::parser;
 use crate::parser::{cumin::Cumin, entries::*, expr::*, statement::*, typing::*, value::*};
-use crate::typecheck::{define_function, infer, infer_let, Type};
+use crate::typecheck::{Type, define_function, infer, infer_let};
 use crate::{assert_args_eq, assert_args_leq, bail_type_error};
-use anyhow::{Context, Result};
+use Statement::{Enum, Fun, Import, Let, Struct};
+use anyhow::{Context, Result, anyhow, bail};
 use std::collections::{HashMap, HashSet};
-use std::convert::TryFrom;
 use std::env;
 use std::fmt;
 use std::fs::read_to_string;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
-use Statement::{Enum, Fun, Import, Let, Struct};
 
 pub fn eval(cumin: Cumin, cd: Option<String>) -> Result<JSON> {
     eval_in(Environ::new(cd), &cumin)
@@ -277,7 +276,10 @@ fn eval_expr(env: &Environ, expr: &Expr) -> Result<Value> {
                         .collect::<Result<_>>()?;
                     Ok(Value::Array(typ, values))
                 }
-                None => bail!("Cannot infer type of Array({:?}); Hint: Array cannot contain values with different types.", &elements),
+                None => bail!(
+                    "Cannot infer type of Array({:?}); Hint: Array cannot contain values with different types.",
+                    &elements
+                ),
             }
         }
         Tuple(elements) => Ok(Value::Tuple(eval_all(elements)?)),

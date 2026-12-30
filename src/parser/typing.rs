@@ -1,10 +1,11 @@
 use crate::parser::util::{comma_list, identifier, lexeme, symbol};
 use nom::{
+    IResult, Parser,
     branch::alt,
     bytes::complete::tag,
     combinator::{map, verify},
+    error::Error,
     sequence::{delimited, pair},
-    IResult,
 };
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -27,7 +28,9 @@ pub enum Typing {
 
 pub fn typing(input: &str) -> IResult<&str, Typing> {
     // <name> < <typing> >
-    fn generic<'a>(name: &'static str) -> impl FnMut(&'a str) -> IResult<&'a str, Box<Typing>> {
+    fn generic<'a>(
+        name: &'static str,
+    ) -> impl Parser<&'a str, Output = Box<Typing>, Error = Error<&'a str>> {
         map(
             delimited(pair(symbol(name), symbol("<")), lexeme(typing), tag(">")),
             Box::new,
@@ -52,7 +55,8 @@ pub fn typing(input: &str) -> IResult<&str, Typing> {
             "String" => Typing::String,
             _ => Typing::UserTyping(name),
         }),
-    ))(input)
+    ))
+    .parse(input)
 }
 
 impl Typing {

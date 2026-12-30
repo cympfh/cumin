@@ -1,18 +1,17 @@
 use crate::parser::entries::*;
 use crate::parser::typing::*;
 use crate::parser::util::*;
-use anyhow::Result;
+use anyhow::{Result, anyhow, bail};
 use nom::combinator;
 use nom::{
+    IResult, Parser,
     branch::alt,
     bytes::complete::{escaped_transform, is_not, tag, take_while},
     character::complete::{char, one_of},
     combinator::{map, map_res, opt, recognize},
     multi::{many0, many1},
-    sequence::{delimited, pair, preceded, terminated, tuple},
-    IResult,
+    sequence::{delimited, pair, preceded, terminated},
 };
-use std::convert::TryFrom;
 use std::fmt::Display;
 use std::num::ParseIntError;
 use std::str::FromStr;
@@ -143,13 +142,13 @@ pub fn value(input: &str) -> IResult<&str, Value> {
     ));
 
     fn decimal(input: &str) -> IResult<&str, &str> {
-        recognize(many1(terminated(one_of("0123456789"), many0(char('_')))))(input)
+        recognize(many1(terminated(one_of("0123456789"), many0(char('_'))))).parse(input)
     }
 
     let float_value = map(
         alt((
-            recognize(tuple((opt(char('-')), char('.'), decimal))),
-            recognize(tuple((opt(char('-')), decimal, char('.'), decimal))),
+            recognize((opt(char('-')), char('.'), decimal)),
+            recognize((opt(char('-')), decimal, char('.'), decimal)),
         )),
         |num_str: &str| Value::Float(num_str.replace('_', "").parse().unwrap()),
     );
@@ -189,7 +188,7 @@ pub fn value(input: &str) -> IResult<&str, Value> {
         ),
     ));
 
-    let variant_value = map(tuple((identifier, tag("::"), identifier)), |(x, _, y)| {
+    let variant_value = map((identifier, tag("::"), identifier), |(x, _, y)| {
         Value::EnumVariant(x, y)
     });
 
@@ -219,7 +218,8 @@ pub fn value(input: &str) -> IResult<&str, Value> {
         variant_value,
         env_value,
         null_value,
-    ))(input)
+    ))
+    .parse(input)
 }
 
 #[cfg(test)]

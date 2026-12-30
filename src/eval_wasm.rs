@@ -1,4 +1,4 @@
-use crate::eval::{eval_in, Environ};
+use crate::eval::{Environ, eval_in};
 use crate::json::JSON;
 use crate::parser::cumin::Cumin;
 use anyhow::Result;
