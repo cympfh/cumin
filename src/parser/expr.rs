@@ -45,11 +45,12 @@ pub enum Expr {
 // <AB> ::= <AB> {and,or,xor,++,+,-} <TERM> | <TERM>
 // <TERM> ::= <TERM> {*,/,%,**} <AS> | <AS>
 // <AS> ::= <FACTOR> as <TYPE> | <FACTOR>
-// <FACTOR> ::= ( <EXPR> ) | ( <EXPR> , ... ) | -<POW> | not <TERM>
-//            | f(x) | S{x=x} | { ... } | Z::X | {{ ... }}
-//            | [ <EXPR> ,... ]
-//            | <IDENTIFIER>.x
-//            | <IF>
+// <FACTOR> ::= <FACTOR> . <IDENTIFIER> | <PRIMARY>
+// <PRIMARY> ::= ( <EXPR> ) | ( <EXPR> , ... ) | -<POW> | not <TERM>
+//             | f(x) | S{x=x} | { ... } | Z::X | {{ ... }}
+//             | [ <EXPR> ,... ]
+//             | <IDENTIFIER>
+//             | <IF>
 // <IF> ::= if <COND> { ... } else { ... } | if <COND> { ... } else <IF>
 // <COND> ::= <EXPR> without S{x=x} outside of brackets
 // <POW> ::= <POW> ** <AS> | <AS>
@@ -155,7 +156,17 @@ fn as_expr<const BRACE: bool>(input: &str) -> IResult<&str, Expr> {
     .parse(input)
 }
 
+// <primary> . <identifier> ...
 fn factor<const BRACE: bool>(input: &str) -> IResult<&str, Expr> {
+    let (input, e) = lexeme(primary::<BRACE>).parse(input)?;
+    let (input, props) = many0(preceded(symbol("."), lexeme(identifier))).parse(input)?;
+    let e = props
+        .into_iter()
+        .fold(e, |e, prop| Expr::Prop(Box::new(e), prop));
+    Ok((input, e))
+}
+
+fn primary<const BRACE: bool>(input: &str) -> IResult<&str, Expr> {
     let minused = map(preceded(tag("-"), pow_expr::<BRACE>), |e| {
         Expr::Minus(Box::new(e))
     });
@@ -183,31 +194,18 @@ fn factor<const BRACE: bool>(input: &str) -> IResult<&str, Expr> {
     // [ <expr> , ... ]
     let arrayed_expr = map(comma_list("[", expr, "]"), Expr::Arrayed);
 
-    // <identifier> . <identifier> ...
-    let property_expr = map(
-        pair(identifier, many0(preceded(symbol("."), identifier))),
-        |(parent, props)| {
-            props
-                .into_iter()
-                .fold(Expr::Var(parent), |e, prop| Expr::Prop(Box::new(e), prop))
-        },
-    );
-
-    terminated(
-        alt((
-            map(value, Expr::Val),
-            if_expr,
-            notted,
-            minused,
-            parened,
-            dict_expr,
-            blocked_expr,
-            arrayed_expr,
-            apply_expr::<BRACE>,
-            property_expr,
-        )),
-        commentable_spaces,
-    )
+    alt((
+        map(value, Expr::Val),
+        if_expr,
+        notted,
+        minused,
+        parened,
+        dict_expr,
+        blocked_expr,
+        arrayed_expr,
+        apply_expr::<BRACE>,
+        map(identifier, Expr::Var),
+    ))
     .parse(input)
 }
 

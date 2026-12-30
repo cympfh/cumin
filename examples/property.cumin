@@ -1,0 +1,19 @@
+struct Server {
+    host: String,
+    port: Nat = 80,
+}
+
+let servers = {{
+    web = Server("example.com"),
+    api = Server("api.example.com", 8080),
+}};
+
+fn address(s: Server) = s.host + ":" + s.port as String;
+
+{{
+    port = servers.api.port,
+    address = address(servers.web),
+    // Properties of any expression
+    default_port = Server("").port,
+    chained = {{ a = {{ b = 1 }} }}.a.b,
+}}
