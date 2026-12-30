@@ -285,6 +285,28 @@ fn eval_expr(env: &Environ, expr: &Expr) -> Result<Value> {
         Tuple(elements) => Ok(Value::Tuple(eval_all(elements)?)),
         Blocked(inner) => eval_cumin(&mut env.clone(), inner),
         AsCast(e, typ) => eval(e)?.coerce(typ),
+        Index(e, i) => {
+            let (array, i) = (eval(e)?, eval(i)?);
+            let Value::Array(_, elements) = array else {
+                bail!(
+                    "Cannot access elements of {:?}, because this is not array",
+                    array
+                );
+            };
+            let position = match i {
+                Value::Nat(i) => usize::try_from(i).ok(),
+                Value::Int(i) => usize::try_from(i).ok(),
+                _ => bail!("TypeError: Index must be Nat, not {:?}", i),
+            };
+            match position.and_then(|i| elements.get(i)) {
+                Some(element) => Ok(element.clone()),
+                None => bail!(
+                    "Index {:?} is out of range of Array with {} elements",
+                    i,
+                    elements.len()
+                ),
+            }
+        }
         If(cond, then, els) => {
             // Checks both branches, but evaluates only one
             let typ = infer(env, expr)?;

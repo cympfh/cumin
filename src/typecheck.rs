@@ -269,6 +269,20 @@ pub fn infer(env: &Environ, expr: &Expr) -> Result<Type> {
             },
             t => bail!("Cannot access properties in {:?}", t),
         },
+        Index(e, i) => {
+            let i = infer(i)?;
+            if !i.is_unknown() && !matches!(i, Type::Nat | Type::Int | Type::Number) {
+                bail!("TypeError: Index must be Nat, not {:?}", i);
+            }
+            match infer(e)? {
+                Type::Array(t) => *t,
+                t if t.is_unknown() => Type::Unknown,
+                t => bail!(
+                    "Cannot access elements of {:?}, because this is not array",
+                    t
+                ),
+            }
+        }
         If(cond, then, els) => infer_if(env, cond, then, els).map_err(|err| {
             if err.is::<IfError>() {
                 err
