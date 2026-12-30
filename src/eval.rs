@@ -2,6 +2,7 @@ use crate::builtins;
 use crate::json::*;
 use crate::parser;
 use crate::parser::{cumin::Cumin, entries::*, expr::*, statement::*, typing::*, value::*};
+use crate::typecheck::{define_function, infer, infer_let, Type};
 use crate::{assert_args_eq, assert_args_leq, bail_type_error};
 use anyhow::{Context, Result};
 use std::collections::{HashMap, HashSet};
@@ -11,7 +12,7 @@ use std::fmt;
 use std::fs::read_to_string;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
-use Statement::*;
+use Statement::{Enum, Fun, Import, Let, Struct};
 
 pub fn eval(cumin: Cumin, cd: Option<String>) -> Result<JSON> {
     eval_in(Environ::new(cd), &cumin)
@@ -147,17 +148,7 @@ pub fn eval_cumin(env: &mut Environ, cumin: &Cumin) -> Result<Value> {
     let Cumin(stmts, body) = cumin;
 
     // Hoisting types and enums
-    for stmt in stmts {
-        match stmt {
-            Type(name, types) => {
-                env.types.insert(name.clone(), types.clone());
-            }
-            Enum(name, variants) => {
-                env.enums.insert(name.clone(), variants.clone());
-            }
-            _ => (),
-        }
-    }
+    env.define_types(stmts);
 
     // Hoisting structs, whose default values may use types and enums
     define_structs(env, stmts)?;
@@ -166,19 +157,17 @@ pub fn eval_cumin(env: &mut Environ, cumin: &Cumin) -> Result<Value> {
     for stmt in stmts {
         match stmt {
             Fun(name, params, body) => {
-                let fun = Function {
-                    env: env.clone(),
-                    params: params.clone(),
-                    body: body.clone(),
-                };
+                let fun = define_function(env, params, body)?;
                 env.funs.insert(name.clone(), Rc::new(fun));
             }
             Import(path) => import(env, path)?,
             Let(name, typ, e) => {
                 let val = eval_expr(env, e)?.cast(typ)?;
+                let typ = infer_let(env, typ, e);
                 env.vars.insert(name.clone(), val);
+                env.var_types.insert(name.clone(), typ);
             }
-            Type(..) | Enum(..) | Struct(..) => (),
+            Statement::Type(..) | Enum(..) | Struct(..) => (),
         }
     }
 
@@ -294,6 +283,16 @@ fn eval_expr(env: &Environ, expr: &Expr) -> Result<Value> {
         Tuple(elements) => Ok(Value::Tuple(eval_all(elements)?)),
         Blocked(inner) => eval_cumin(&mut env.clone(), inner),
         AsCast(e, typ) => eval(e)?.coerce(typ),
+        If(cond, then, els) => {
+            // Checks both branches, but evaluates only one
+            let typ = infer(env, expr)?;
+            let val = match eval(cond)? {
+                Value::Bool(true) => eval(then)?,
+                Value::Bool(false) => eval(els)?,
+                val => bail!("TypeError: The condition must be Bool, not {:?}", val),
+            };
+            val.cast(&Typing::from(&typ))
+        }
         Prop(e, prop) => match eval(e)? {
             Value::Dict(name, entries) => match entries.iter().find(|(field, _)| field == prop) {
                 Some((_, val)) => Ok(val.clone()),
@@ -361,6 +360,10 @@ fn apply(
                 let values = bind_args(&fun.env, name, &fun.params, args, kwargs)?;
                 let mut env_inner = fun.env.clone();
                 env_inner.vars.extend(values);
+                let types = fun.params.iter();
+                env_inner
+                    .var_types
+                    .extend(types.map(|(name, typ, _)| (name.clone(), Type::from(typ))));
                 eval_expr(&env_inner, &fun.body)
             } else {
                 bail!("Cannot resolve name `{}`.", name)
@@ -523,10 +526,12 @@ fn eval_value(env: &Environ, value: &Value) -> Result<Value> {
 }
 
 /// A function with the environment where it was defined
-struct Function {
-    env: Environ,
-    params: Vec<Param>,
-    body: Expr,
+pub(crate) struct Function {
+    pub env: Environ,
+    pub params: Vec<Param>,
+    pub body: Expr,
+    /// Type of the returned value
+    pub typ: Type,
 }
 
 #[derive(Clone, Default)]
@@ -535,16 +540,20 @@ pub struct Environ {
     // Directory of the module being loaded, `None` in the input file
     module_dir: Option<PathBuf>,
     wasm: bool,
-    types: HashMap<String, Vec<Typing>>,
+    pub(crate) types: HashMap<String, Vec<Typing>>,
     // `None` until the default values are evaluated
-    structs: HashMap<String, Option<Vec<Param>>>,
-    enums: HashMap<String, Vec<String>>,
+    pub(crate) structs: HashMap<String, Option<Vec<Param>>>,
+    pub(crate) enums: HashMap<String, Vec<String>>,
     vars: HashMap<String, Value>,
+    // Static types of `vars`, and of variables not evaluated yet while type checking
+    pub(crate) var_types: HashMap<String, Type>,
+    // There may be other names than known ones. Only for type checking
+    pub(crate) opaque: bool,
     env_vars: HashMap<String, String>,
     // Canonical paths
     loaded_modules: HashSet<PathBuf>,
     // `Rc`, because functions are cloned into the environments of all later functions
-    funs: HashMap<String, Rc<Function>>,
+    pub(crate) funs: HashMap<String, Rc<Function>>,
 }
 
 impl Environ {
@@ -554,6 +563,26 @@ impl Environ {
             env_vars: env::vars().collect(),
             ..Self::default()
         }
+    }
+    pub(crate) fn define_types(&mut self, stmts: &[Statement]) {
+        for stmt in stmts {
+            match stmt {
+                Statement::Type(name, types) => {
+                    self.types.insert(name.clone(), types.clone());
+                }
+                Enum(name, variants) => {
+                    self.enums.insert(name.clone(), variants.clone());
+                }
+                _ => (),
+            }
+        }
+    }
+    /// For type checking after `use`, which can redefine any name
+    pub(crate) fn forget(&mut self) {
+        *self = Self {
+            opaque: true,
+            ..Self::default()
+        };
     }
     pub fn wasm() -> Self {
         Self {

@@ -2,7 +2,7 @@
 
 This file provides guidance to coding agents when working with code in this repository.
 
-Cumin is a typed, mini-programmable configuration language that compiles to JSON/YAML. It is deliberately not Turing-complete: no `if`, no `for`. The crate ships a library, the `cuminc` CLI, and a wasm binding.
+Cumin is a typed, mini-programmable configuration language that compiles to JSON/YAML. It is deliberately not Turing-complete: no loops, no recursion. The crate ships a library, the `cuminc` CLI, and a wasm binding.
 
 ## Commands
 
@@ -53,4 +53,10 @@ Pipeline: source → `parser::cumin::cumin` (nom 6) → `Cumin(Vec<Statement>, E
 - A struct field without a type (or with `_`) is parsed as `Typing::Infer` and takes the type of its default value; an explicit `Any` accepts anything.
 - Union types (`type T = A | B`) are built by calling `T(x)`: the first variant that `x` casts to wins, giving `Value::Wrapped`.
 
-Adding syntax usually touches the `Expr`/`Statement` enum, its parser, and `eval.rs`; a new `Value` variant also needs `type_of`, `cast` and `JSON::from_cumin`.
+**Type checking of `if`** (`src/typecheck.rs`)
+- Only `if` is checked statically: `infer` runs on both branches before one is evaluated, and on function bodies at their definition. Mistakes outside of `if` are still found by evaluation.
+- `infer` must report only definite mistakes. When a type depends on a value, return `Type::Unknown` or `Type::Number`; the evaluated value must always be castable to the inferred type, since `if` casts its result to it.
+- So `infer` mirrors `eval_expr`: a change of evaluation rules needs the same change there. `if c { e } else { e }` must always equal `e`.
+- In the condition, `S { ... }` is not parsed outside of brackets (`BRACE = false` in `expr.rs`), because `if x { ... }` would begin with it.
+
+Adding syntax usually touches the `Expr`/`Statement` enum, its parser, `eval.rs` and `typecheck.rs`; a new `Value` variant also needs `type_of`, `cast` and `JSON::from_cumin`.
