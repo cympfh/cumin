@@ -7,6 +7,7 @@ rust-version = "1.89"
 license = "MIT"
 description = "Cumin, Configuration Language"
 homepage = "https://github.com/cympfh/cumin"
+repository = "https://github.com/cympfh/cumin"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 [lib]

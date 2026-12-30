@@ -14,12 +14,18 @@
     </a>
 </p>
 
+[日本語](./README.ja.md)
+
 Cumin is a Structured, Typed and Mini-Programmable Configuration Language.
+It is compiled to JSON or YAML.
 
 ## Documents
 
-- [cympfh.cc/cumin, English](https://cympfh.cc/cumin)
-- [v0.9.10 マニュアル, 日本語](https://zenn.dev/cympfh/books/cumin-book-v0910)
+- [Language spec](https://cympfh.cc/cumin/) ([日本語](https://cympfh.cc/cumin/ja/))
+- [CHANGELOG](./CHANGELOG.md)
+- [Examples](./examples)
+
+You can [try cumin online](https://cympfh.cc/try-cumin-online/) without installation.
 
 ## Features
 
@@ -29,6 +35,7 @@ Cumin is a Structured, Typed and Mini-Programmable Configuration Language.
 - Typed
     - Validated Data
 - Mini-Programmable
+    - functions, `if`, modules
 
 ## Language Example
 
@@ -53,81 +60,10 @@ enum Region {
 ]
 ```
 
-### `if` expression
-
-```rust
-let workers = if $STAGE == "production" { 16 } else { 1 };
-
-fn size(x: Nat) =
-    if x < 10 { "small" }
-    else if x < 100 { "medium" }
-    else { "large" };
-
-{{
-    workers = workers,
-    size = size(workers),
-}}
-```
-
-- `if` is an expression, so `else` is required.
-- Only the selected branch is evaluated.
-- Both branches are type-checked, and must have the same type.
-  A mistake in the settings for production is found also in development.
-
-```rust
-if $STAGE == "production" { 16 } else { "one" }
-// Error: TypeError: Branches have different types: Nat and String (in an `if` expression)
-```
-
-`fn` is checked where it is defined, even if it is never called.
-Values of type `Any` and fields of `{{ ... }}` are not checked, because their types are unknown.
-When you need values of different types, use a union type.
-
-```rust
-type Limit = Nat | String;
-if $STAGE == "production" { Limit("unlimited") } else { Limit(10) }
-```
-
-### Where is `for` loop?
-
-No. Functions cannot be recursive, either.
-
-Cumin is **not** Turing-Complete Programming Language.
-Just (mini-Programmable) Configuration Language.
-
-## Installation
-
-### cuminc command as a compiler
+This is [examples/names.cumin](./examples/names.cumin). The compiler `cuminc` converts it to JSON.
 
 ```bash
-# Install from crates.io
-$ cargo install cumin
-
-# from this Repository HEAD
-$ git clone https://github.com/cympfh/cumin
-$ cd cumin
-$ make install
-```
-
-### wasm
-
-This code contains wasm bind.
-
-- Install `wasm-pack`,
-  - https://wasm-bindgen.github.io/wasm-pack/installer/
-- Run `make wasm`,
-- Package `pkg/` produced.
-
-### Python bind
-
-See [cympfh/cumin-py](https://github.com/cympfh/cumin-py).
-
-## cuminc Compiler
-
-Cumin Compiler `cuminc` converts to JSON from Cumin.
-
-```bash
-$ cuminc ./examples/names.cumin
+$ cuminc ./examples/names.cumin | jq .
 [
   {
     "id": 1,
@@ -152,6 +88,95 @@ $ cuminc ./examples/names.cumin
 ]
 ```
 
+### Functions, properties and elements
+
+```rust
+struct Server { host: String, port: Nat = 80 }
+
+fn url(s: Server) = "http://" + s.host + ":" + s.port as String;
+
+let servers = [
+    Server("a.example.com"),
+    Server("b.example.com", port = 8080),
+];
+
+{{
+    first = url(servers[0]),
+    second = url(servers[1]),
+}}
+```
+
+### `if` expression
+
+```rust
+let workers = if $STAGE == "production" { 16 } else { 1 };
+
+fn size(x: Nat) =
+    if x < 10 { "small" }
+    else if x < 100 { "medium" }
+    else { "large" };
+
+{{
+    workers = workers,
+    size = size(workers),
+}}
+```
+
+`$STAGE` is an environment variable.
+
+Only the selected branch is evaluated, but both are type-checked.
+So a mistake in the settings for production is found in development too.
+
+```rust
+if $STAGE == "production" { 16 } else { "one" }
+// Error: TypeError: Branches have different types: Nat and String
+```
+
+See [the document](https://cympfh.cc/cumin/spec/if.html) for details.
+
+### Where is `for` loop?
+
+No. Functions cannot be recursive, either.
+
+Cumin is **not** Turing-Complete Programming Language.
+Just (mini-Programmable) Configuration Language.
+
+## Installation
+
+### cuminc command as a compiler
+
+Download a binary from [Releases](https://github.com/cympfh/cumin/releases), or build it with cargo.
+
+```bash
+# Install from crates.io
+$ cargo install cumin
+
+# from this Repository HEAD
+$ git clone https://github.com/cympfh/cumin
+$ cd cumin
+$ make install
+```
+
+```bash
+$ cuminc data.cumin           # JSON
+$ cuminc -T yaml data.cumin   # YAML
+$ cat data.cumin | cuminc     # from stdin
+```
+
+### wasm
+
+The wasm package is in [Releases](https://github.com/cympfh/cumin/releases) too. To build it,
+
+- Install `wasm-pack`,
+  - https://wasm-bindgen.github.io/wasm-pack/installer/
+- Run `make wasm`,
+- Package `pkg/` produced.
+
+### Python bind
+
+See [cympfh/cumin-py](https://github.com/cympfh/cumin-py).
+It uses an old version of cumin, and does not support newer features such as `if`.
+
 ## For Vim Users
 
 ```vim
@@ -159,4 +184,3 @@ Plugin 'rust-lang/rust.vim'
 au BufRead,BufNewFile *.cumin set filetype=cumin
 au FileType cumin set syntax=rust
 ```
-
